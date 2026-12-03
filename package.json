@@ -31,6 +31,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
+    "verify": "node scripts/verify-bundle.mjs && node scripts/verify-host.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
