@@ -39,30 +39,9 @@ export interface GoalTimerView {
   readonly running: boolean
 }
 
-/** Phases that stop the clock. */
-const STOPPED_PHASES: ReadonlySet<GoalPhase> = new Set<GoalPhase>(['blocked', 'complete'])
-
 /** Stable tracker key of one projected goal. */
 export function goalKeyOf(goal: GoalRecord): string {
   return `${goal.sessionId}\u0000${goal.id}`
-}
-
-/**
- * Whether one phase keeps the clock running.
- * @param phase - projected lifecycle phase.
- * @returns true for a goal that is still progressing.
- */
-export function isTimingPhase(phase: GoalPhase): boolean {
-  return phase === 'active'
-}
-
-/**
- * Whether one phase stops the clock.
- * @param phase - projected lifecycle phase.
- * @returns true for a goal whose run ended.
- */
-export function isStoppedPhase(phase: GoalPhase): boolean {
-  return STOPPED_PHASES.has(phase)
 }
 
 /**
