@@ -44,6 +44,9 @@ pnpm typecheck
 
 # 构建插件两半：lib/client.js + lib/index.js
 pnpm build:plugin
+
+# 冒烟检查构建产物：模块加载器注册 + host 侧 profile 注入
+pnpm verify
 ```
 
 ### 安装到 DSH profile
