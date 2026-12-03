@@ -70,7 +70,7 @@ describe('buildBoard', () => {
       queued: [{ id: 'q1', objective: 'one', lane: 'next-step', sessionId: 's1', sessionTitle: 'S1' }],
       tracker,
       at: T0,
-      queueFirstSeen: new Map([['q1', T0]]),
+      queueFirstSeen: new Map([[`s1\u0000q1`, T0]]),
     })
     expect(board.running[0]?.rounds).toBe('3/12')
     expect(board.queued[0]?.firstSeenAt).toBe(T0)

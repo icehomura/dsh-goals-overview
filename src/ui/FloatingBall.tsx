@@ -151,7 +151,7 @@ export function FloatingBall({ board, now, messages, expanded, onExpandedChange 
             {board.queuedCount > 0 && (
               <Section title={messages.queued} count={board.queuedCount}>
                 {board.queued.map(item => (
-                  <QueuedRow key={item.id} item={item} now={now} messages={messages} />
+                  <QueuedRow key={`${item.sessionId}:${item.id}`} item={item} now={now} messages={messages} />
                 ))}
               </Section>
             )}

@@ -77,7 +77,7 @@ export interface BuildBoardInput {
   readonly tracker: GoalRunTracker
   /** Assembly instant in epoch milliseconds. */
   readonly at: number
-  /** First observation instant per queued message, used for waiting time. */
+  /** First observation instant per queued message, keyed by session and message id. */
   readonly queueFirstSeen?: ReadonlyMap<string, number>
 }
 
@@ -113,7 +113,7 @@ export function buildBoard(input: BuildBoardInput): BoardState {
   running.sort((left, right) => (left.timer.startedAt ?? 0) - (right.timer.startedAt ?? 0))
   blocked.sort((left, right) => left.objective.localeCompare(right.objective))
   const queuedWithWait: QueuedGoal[] = queued.map((item) => {
-    const firstSeenAt = queueFirstSeen?.get(item.id)
+    const firstSeenAt = queueFirstSeen?.get(`${item.sessionId}\u0000${item.id}`)
     return firstSeenAt === undefined ? item : { ...item, firstSeenAt }
   })
   return {
