@@ -58,6 +58,26 @@ describe('readGoals', () => {
     expect(readGoals(list)[0]?.blockedReason).toBe('Answer the question')
   })
 
+  it('attributes a goal to the project directory without a workspace map', () => {
+    const list = {
+      ids: ['s1'],
+      byId: {
+        s1: { displayTitle: 'Release', cwd: 'D:/work/dsh-goals-overview', projectionValues: { goal: goalProjection } },
+      },
+    }
+    expect(readGoals(list)[0]?.project).toBe('dsh-goals-overview')
+  })
+
+  it('prefers the workspace title for accounted sessions', () => {
+    const list = {
+      ids: ['s1'],
+      byId: {
+        s1: { displayTitle: 'Release', cwd: 'D:/work/dsh-goals-overview', projectionValues: { goal: goalProjection } },
+      },
+    }
+    expect(readGoals(list, new Map([['s1', 'Harness']]))[0]?.project).toBe('Harness')
+  })
+
   it('includes projected sessions missing from the list order', () => {
     const list = {
       ids: [],

@@ -18,8 +18,8 @@ export interface GoalItem {
   readonly id: string
   /** Session that owns the goal. */
   readonly sessionId: string
-  /** Human-facing session label. */
-  readonly sessionTitle: string
+  /** Project the goal belongs to. */
+  readonly project: string
   /** Human-requested completion objective. */
   readonly objective: string
   /** Current durable phase. */
@@ -84,7 +84,7 @@ function goalItemOf(goal: GoalRecord, tracker: GoalRunTracker, at: number): Goal
     key: `${goal.sessionId}\u0000${goal.id}`,
     id: goal.id,
     sessionId: goal.sessionId,
-    sessionTitle: goal.sessionTitle,
+    project: goal.project,
     objective: goal.objective,
     phase: goal.phase,
     rounds: formatRounds(goal.roundsStarted, goal.maxGoalRounds),

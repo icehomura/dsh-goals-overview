@@ -19,7 +19,7 @@ function entry(overrides: Partial<ArchivedGoal> = {}): ArchivedGoal {
   return {
     key: archiveKeyOf('s1', 'g1'),
     sessionId: 's1',
-    sessionTitle: 'Release',
+    project: 'Release',
     goalId: 'g1',
     objective: 'Ship it',
     phase: 'complete',

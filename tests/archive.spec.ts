@@ -14,7 +14,7 @@ const T0 = 1_700_000_000_000
 function goal(overrides: Partial<GoalRecord> = {}): GoalRecord {
   return {
     sessionId: 's1',
-    sessionTitle: 'Release',
+    project: 'Release',
     id: 'g1',
     objective: 'Ship it',
     phase: 'complete',
@@ -30,7 +30,7 @@ function entry(overrides: Partial<ArchivedGoal> = {}): ArchivedGoal {
   return {
     key: archiveKeyOf('s1', 'g1'),
     sessionId: 's1',
-    sessionTitle: 'Release',
+    project: 'Release',
     goalId: 'g1',
     objective: 'Ship it',
     phase: 'complete',

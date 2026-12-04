@@ -7,7 +7,7 @@ const T0 = 1_700_000_000_000
 function goal(overrides: Partial<GoalRecord> = {}): GoalRecord {
   return {
     sessionId: 'session-1',
-    sessionTitle: 'Session one',
+    project: 'Session one',
     id: 'goal-1',
     objective: 'Ship the release',
     phase: 'active',

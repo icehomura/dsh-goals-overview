@@ -11,7 +11,7 @@ const profile: ProfileInfo = profileOf('web')
 function goal(overrides: Partial<GoalRecord> = {}): GoalRecord {
   return {
     sessionId: 'session-1',
-    sessionTitle: 'Session one',
+    project: 'Session one',
     id: 'goal-1',
     objective: 'Ship the release',
     phase: 'active',
@@ -27,7 +27,7 @@ function archived(overrides: Partial<ArchivedGoal> = {}): ArchivedGoal {
   return {
     key: archiveKeyOf('session-1', 'done-1'),
     sessionId: 'session-1',
-    sessionTitle: 'Session one',
+    project: 'Session one',
     goalId: 'done-1',
     objective: 'Finished goal',
     phase: 'complete',

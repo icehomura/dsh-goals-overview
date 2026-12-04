@@ -29,13 +29,26 @@ function stringOf(value: unknown): string | undefined {
   return typeof value === 'string' && value !== '' ? value : undefined
 }
 
+/**
+ * Take the last path segment of a session directory.
+ * @param cwd - absolute directory, Windows or POSIX separators.
+ * @returns the directory name, or undefined when there is none.
+ */
+export function projectNameOf(cwd: string | undefined): string | undefined {
+  if (cwd === undefined) return undefined
+  const trimmed = cwd.replace(/[\\/]+$/u, '')
+  if (trimmed === '') return undefined
+  const parts = trimmed.split(/[\\/]/u)
+  return parts.at(-1) ?? undefined
+}
+
 /** Read a stable goal phase, if recognized. */
 function phaseOf(value: unknown): GoalPhase | null {
   return typeof value === 'string' && PHASES.has(value) ? value as GoalPhase : null
 }
 
 /** Flatten a projected goal identity into this overview's record shape. */
-function goalRecordOf(sessionId: string, sessionTitle: string, value: unknown): GoalRecord | null {
+function goalRecordOf(sessionId: string, project: string, value: unknown): GoalRecord | null {
   if (!isRecord(value)) return null
   const snapshot = isRecord(value.goal) ? value.goal : null
   if (snapshot === null) return null
@@ -50,7 +63,7 @@ function goalRecordOf(sessionId: string, sessionTitle: string, value: unknown): 
   const objective = typeof snapshot.objective === 'string' ? snapshot.objective : ''
   return {
     sessionId,
-    sessionTitle,
+    project,
     id,
     objective,
     phase,
@@ -69,9 +82,10 @@ function goalRecordOf(sessionId: string, sessionTitle: string, value: unknown): 
  * summaries with their own projection values, and `projectionsBySession` with
  * the freshly pulled values for sessions whose projections were read.
  * @param list - session-list snapshot from `ctx.sessions.list`.
+ * @param projects - project title per session, from the Workspace model.
  * @returns goals in list order.
  */
-export function readGoals(list: unknown): GoalRecord[] {
+export function readGoals(list: unknown, projects?: ReadonlyMap<string, string>): GoalRecord[] {
   if (!isRecord(list)) return []
   const byId = isRecord(list.byId) ? list.byId : {}
   const projections = isRecord(list.projectionsBySession) ? list.projectionsBySession : {}
@@ -86,11 +100,13 @@ export function readGoals(list: unknown): GoalRecord[] {
     const title = row === undefined
       ? id
       : stringOf(row.displayTitle) ?? stringOf(row.title) ?? id
+    const cwd = row === undefined ? undefined : stringOf(row.cwd)
+    const project = projects?.get(id) ?? projectNameOf(cwd) ?? title
     const values: Record<string, unknown> = {}
     if (row !== undefined && isRecord(row.projectionValues)) Object.assign(values, row.projectionValues)
     const projected = projections[id]
     if (isRecord(projected) && isRecord(projected.values)) Object.assign(values, projected.values)
-    const goal = goalRecordOf(id, title, values.goal)
+    const goal = goalRecordOf(id, project, values.goal)
     if (goal !== null) goals.push(goal)
   }
   return goals

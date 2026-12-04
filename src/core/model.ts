@@ -22,8 +22,8 @@ export interface ProfileInfo {
 export interface GoalRecord {
   /** Session that owns the goal. */
   readonly sessionId: string
-  /** Human-facing session label, used to attribute a running goal. */
-  readonly sessionTitle: string
+  /** Project the goal belongs to: its Workspace title, or the session directory name. */
+  readonly project: string
   /** Goal identity; stable across every revision of one goal. */
   readonly id: string
   /** Human-requested completion objective. */
@@ -52,8 +52,8 @@ export interface ArchivedGoal {
   readonly key: string
   /** Session that owns the goal. */
   readonly sessionId: string
-  /** Human-facing session label at save time. */
-  readonly sessionTitle: string
+  /** Project the goal belongs to, at save time. */
+  readonly project: string
   /** Goal identity inside its session. */
   readonly goalId: string
   /** Exact objective text, saved verbatim. */

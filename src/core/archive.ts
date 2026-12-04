@@ -43,7 +43,10 @@ export function decodeArchivedGoal(value: unknown): ArchivedGoal | null {
   return {
     key,
     sessionId: typeof value.sessionId === 'string' ? value.sessionId : '',
-    sessionTitle: typeof value.sessionTitle === 'string' ? value.sessionTitle.slice(0, ARCHIVE_TITLE_LIMIT) : '',
+    // Older records stored the session label; promote it to the project field.
+    project: (typeof value.project === 'string'
+      ? value.project
+      : typeof value.sessionTitle === 'string' ? value.sessionTitle : '').slice(0, ARCHIVE_TITLE_LIMIT),
     goalId: typeof value.goalId === 'string' ? value.goalId : '',
     objective: objective.slice(0, ARCHIVE_OBJECTIVE_LIMIT),
     phase,
@@ -106,7 +109,7 @@ export function archivedGoalOf(goal: GoalRecord, timer: GoalTimerView, at: numbe
   return {
     key: archiveKeyOf(goal.sessionId, goal.id),
     sessionId: goal.sessionId,
-    sessionTitle: goal.sessionTitle,
+    project: goal.project,
     goalId: goal.id,
     objective: goal.objective,
     phase: goal.phase,
@@ -127,7 +130,7 @@ export function sameArchivedState(left: ArchivedGoal, right: ArchivedGoal): bool
     && left.updatedAt === right.updatedAt
     && left.roundsStarted === right.roundsStarted
     && left.maxGoalRounds === right.maxGoalRounds
-    && left.sessionTitle === right.sessionTitle
+    && left.project === right.project
 }
 
 /**
