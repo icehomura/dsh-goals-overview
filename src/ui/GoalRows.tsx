@@ -98,11 +98,29 @@ export function ArchivedRow({ item, messages, onDelete, onOpenSession }: {
     timer.current = setTimeout(() => { setCopied(false) }, 1_400)
   }
 
+  const duration = formatDuration(Math.max(item.totalMs, item.runMs))
   return (
     <li className="dgo-row">
-      <div className="dgo-lead">
+      <span className="dgo-dot" data-phase="complete" aria-hidden="true" />
+      <div className="dgo-rowBody">
+        <button
+          type="button"
+          className="dgo-objective dgo-goalLink"
+          data-empty={objective === ''}
+          data-done="true"
+          title={objective}
+          aria-label={`${messages.openSession}: ${objective}`}
+          onClick={() => { onOpenSession(item.sessionId) }}
+        >
+          {objective === '' ? '…' : objective}
+        </button>
+        <div className="dgo-rowMeta">
+          <span className="dgo-project" title={item.project}>{item.project}</span>
+        </div>
+      </div>
+      <div className="dgo-rowSide">
         <span className="dgo-timer" data-tone="completed" title={messages.completedTotal}>
-          {formatDuration(Math.max(item.totalMs, item.runMs))}
+          {duration}
         </span>
         <span className="dgo-sideDate">{formatTimestamp(item.updatedAt)}</span>
         <div className="dgo-actions">
@@ -138,22 +156,6 @@ export function ArchivedRow({ item, messages, onDelete, onOpenSession }: {
               <path d="M3 4h8M5.2 4V2.8h3.6V4M4.2 4l.5 7.2h4.6l.5-7.2" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </button>
-        </div>
-      </div>
-      <div className="dgo-rowBody">
-        <button
-          type="button"
-          className="dgo-objective dgo-goalLink"
-          data-empty={objective === ''}
-          data-done="true"
-          title={objective}
-          aria-label={`${messages.openSession}: ${objective}`}
-          onClick={() => { onOpenSession(item.sessionId) }}
-        >
-          {objective === '' ? '…' : objective}
-        </button>
-        <div className="dgo-rowMeta">
-          <span className="dgo-project" title={item.project}>{item.project}</span>
         </div>
       </div>
     </li>
