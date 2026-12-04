@@ -8,7 +8,7 @@
 
 import { applyArchiveOperations, archivedGoalOf, completedArchived, sameArchivedState } from '../core/archive.ts'
 import { buildBoard, emptyBoard, type BoardState } from '../core/board.ts'
-import { readGoals, readInjectedProfile } from '../core/dsh-projection.ts'
+import { projectNameOf, readGoals, readInjectedProfile } from '../core/dsh-projection.ts'
 import type { ArchivedGoal, ArchiveOperation, GoalRecord } from '../core/model.ts'
 import type { OverviewSource } from '../core/source.ts'
 import { GoalRunTracker } from '../core/timer.ts'
@@ -71,6 +71,28 @@ function archivedSessionIdsOf(snapshot: unknown): Set<string> {
     if (typeof id === 'string' && id !== '') ids.add(id)
   }
   return ids
+}
+
+/**
+ * Map every accounted Session to its Workspace title, so a goal row can name
+ * the project instead of the session.
+ */
+function workspaceProjectsOf(snapshot: unknown): Map<string, string> {
+  const projects = new Map<string, string>()
+  if (!isRecord(snapshot) || !Array.isArray(snapshot.items)) return projects
+  for (const item of snapshot.items) {
+    if (!isRecord(item)) continue
+    const path = typeof item.path === 'string' ? item.path : undefined
+    const title = typeof item.title === 'string' && item.title !== ''
+      ? item.title
+      : projectNameOf(path)
+    if (title === undefined) continue
+    const sessionIds = Array.isArray(item.sessionIds) ? item.sessionIds : []
+    for (const id of sessionIds) {
+      if (typeof id === 'string' && id !== '') projects.set(id, title)
+    }
+  }
+  return projects
 }
 
 /** Narrow an unknown value to a plain record. */
@@ -162,10 +184,14 @@ export function createOverviewSource(
   const recompute = (): void => {
     if (disposed || !loaded) return
     const at = clock()
-    const archived = options.workspaces === undefined
+    const workspaceSnapshot = options.workspaces?.getSnapshot()
+    const archived = workspaceSnapshot === undefined
       ? new Set<string>()
-      : archivedSessionIdsOf(options.workspaces.getSnapshot())
-    goals = readGoals(bridge.list.getSnapshot()).map(goal => finishIfArchived(goal, archived, at))
+      : archivedSessionIdsOf(workspaceSnapshot)
+    const projects = workspaceSnapshot === undefined
+      ? undefined
+      : workspaceProjectsOf(workspaceSnapshot)
+    goals = readGoals(bridge.list.getSnapshot(), projects).map(goal => finishIfArchived(goal, archived, at))
     tracker.observe(goals, at)
     tracker.prune(TRACKER_RETENTION_MS, at)
     const known = new Map(archive.map(entry => [entry.key, entry]))

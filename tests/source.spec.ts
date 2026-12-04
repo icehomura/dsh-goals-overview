@@ -38,12 +38,18 @@ interface FakeWorkspaces {
   set(archivedSessionIds: readonly string[]): void
 }
 
-function fakeWorkspaces(initial: readonly string[] = []): FakeWorkspaces {
+function fakeWorkspaces(
+  initial: readonly string[] = [],
+  items: ReadonlyArray<{ title: string; sessionIds: readonly string[] }> = [],
+): FakeWorkspaces {
   let archived = [...initial]
   const listeners = new Set<() => void>()
   return {
     list: {
-      getSnapshot: () => ({ archivedSessionIds: archived }),
+      getSnapshot: () => ({
+        archivedSessionIds: archived,
+        items: items.map(item => ({ path: item.title, title: item.title, sessionIds: item.sessionIds })),
+      }),
       subscribe(listener) {
         listeners.add(listener)
         return () => { listeners.delete(listener) }
@@ -79,7 +85,7 @@ function archived(overrides: Partial<ArchivedGoal> = {}): ArchivedGoal {
   return {
     key: archiveKeyOf('s1', 'done-1'),
     sessionId: 's1',
-    sessionTitle: 'Release',
+    project: 'Release',
     goalId: 'done-1',
     objective: 'Finished objective',
     phase: 'complete',
@@ -273,6 +279,19 @@ describe('createOverviewSource', () => {
     expect(running?.objective).toBe('Ship it')
     // The reopened run starts at the unarchive observation, not at the old run.
     expect(running?.timer.startedAt).toBe(T0 + 60_000)
+    source.dispose()
+  })
+
+  it('labels a goal with its workspace project', async () => {
+    const workspaces = fakeWorkspaces([], [{ title: 'Harness', sessionIds: ['s1'] }])
+    const source = createOverviewSource(fakeBridge(sessionList()), {
+      now: () => T0,
+      transport: fakeTransport(),
+      flushDelayMs: 0,
+      workspaces: workspaces.list,
+    })
+    await settle()
+    expect(source.getSnapshot().running[0]?.project).toBe('Harness')
     source.dispose()
   })
 
