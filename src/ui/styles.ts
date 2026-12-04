@@ -19,7 +19,7 @@ h1, h2, h3, p { margin: 0; }
   --dgo-fg-2: var(--dsw-alias-label-secondary, #a5a6b0);
   --dgo-fg-3: var(--dsw-alias-label-tertiary, #7b7c87);
   --dgo-line: var(--dsw-alias-border-l1, rgba(255, 255, 255, 0.1));
-  --dgo-hover: var(--dsw-alias-interactive-bg-hover, rgba(255, 255, 255, 0.06));
+  --dgo-hover: var(--dsw-alias-interactive-bg-hover, color-mix(in srgb, #808088 14%, transparent));
   --dgo-accent: var(--dsw-alias-state-business-primary, #5b7cfa);
   --dgo-ok: var(--dsw-alias-state-success-primary, #3ecf8e);
   --dgo-warn: var(--dsw-alias-state-warning-primary, #e0a53a);
@@ -155,7 +155,7 @@ h1, h2, h3, p { margin: 0; }
   margin-left: auto;
   padding: 1px 6px;
   border-radius: 999px;
-  background: rgba(91, 124, 250, 0.16);
+  background: color-mix(in srgb, var(--dgo-accent) 16%, transparent);
   color: var(--dgo-accent);
   font-size: 10px;
   font-variant-numeric: tabular-nums;
@@ -256,7 +256,7 @@ h1, h2, h3, p { margin: 0; }
   padding: 7px 10px;
   border: 1px solid var(--dgo-line);
   border-radius: 11px;
-  background: rgba(255, 255, 255, 0.035);
+  background: color-mix(in srgb, var(--dgo-fg) 5%, transparent);
 }
 
 .dgo-statValue {
@@ -284,12 +284,12 @@ h1, h2, h3, p { margin: 0; }
   overscroll-behavior: contain;
   padding: 0 8px 8px;
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+  scrollbar-color: color-mix(in srgb, var(--dgo-fg) 22%, transparent) transparent;
 }
 
 .dgo-list::-webkit-scrollbar { width: 6px; }
 .dgo-list::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.16);
+  background: color-mix(in srgb, var(--dgo-fg) 20%, transparent);
   border-radius: 999px;
 }
 
