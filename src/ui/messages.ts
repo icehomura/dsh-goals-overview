@@ -35,6 +35,8 @@ export interface Messages {
   /** Clear-all action and its confirmation. */
   readonly clear: string
   readonly clearConfirm: (count: number) => string
+  /** Tooltip of the completed record's final accumulated time. */
+  readonly completedTotal: string
   /** Footer explanation of where records live. */
   readonly footnote: string
 }
@@ -59,6 +61,7 @@ const zh: Messages = {
   delete: '删除这条记录',
   clear: '清空',
   clearConfirm: count => `删除全部 ${count} 条已完成记录？此操作不可撤销。`,
+  completedTotal: '该目标的累计总时长',
   footnote: '原文保存在 $DSH_HOME/goals-overview/archive.json',
 }
 
@@ -82,6 +85,7 @@ const en: Messages = {
   delete: 'Delete this record',
   clear: 'Clear',
   clearConfirm: count => `Delete all ${count} completed records? This cannot be undone.`,
+  completedTotal: 'Accumulated time across every run',
   footnote: 'Objectives live in $DSH_HOME/goals-overview/archive.json',
 }
 

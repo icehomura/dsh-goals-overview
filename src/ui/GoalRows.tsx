@@ -114,7 +114,7 @@ export function ArchivedRow({ item, messages, onDelete, onOpenSession }: {
         <div className="dgo-rowMeta">
           <span className="dgo-project" title={item.project}>{item.project}</span>
           <span className="dgo-sep" aria-hidden="true">·</span>
-          <span>{formatDuration(item.runMs)}</span>
+          <span title={messages.completedTotal}>{formatDuration(Math.max(item.totalMs, item.runMs))}</span>
           <span className="dgo-sep" aria-hidden="true">·</span>
           <span>{formatTimestamp(item.updatedAt)}</span>
         </div>
