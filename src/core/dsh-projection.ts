@@ -1,14 +1,13 @@
 /**
  * Readers for the DSH wire shapes this overview consumes: the goal projection
- * of one session, the inbox projection that holds unsent queue rows, and the
- * host-produced profile global. Every reader validates the shape it receives
- * and degrades to "nothing to show" instead of throwing, because projections
- * travel as JSON and may gain or lose fields across DSH versions.
+ * of each session and the host-produced profile global. Every reader validates
+ * the shape it receives and degrades to "nothing to show" instead of throwing,
+ * because projections travel as JSON and may gain or lose fields across DSH
+ * versions.
  */
 
-import type { GoalPhase, GoalRecord, ProfileInfo, QueuedGoal } from './model.ts'
+import type { GoalPhase, GoalRecord, ProfileInfo } from './model.ts'
 import { profileOf } from './model.ts'
-import { queuedGoalsOf } from './queue.ts'
 
 /** Global the host plugin writes into the page with the serving profile. */
 export const PROFILE_GLOBAL = '__DSH_GOALS_OVERVIEW__'
@@ -63,26 +62,17 @@ function goalRecordOf(sessionId: string, sessionTitle: string, value: unknown): 
   }
 }
 
-/** Current goals and queued goal requests found in one session-list snapshot. */
-export interface Observations {
-  readonly goals: readonly GoalRecord[]
-  readonly queued: readonly QueuedGoal[]
-}
-
-/** Empty observations. */
-export const NO_OBSERVATIONS: Observations = { goals: [], queued: [] }
-
 /**
- * Read every goal and queued goal request a client session-list snapshot carries.
+ * Read every goal a client session-list snapshot carries.
  *
  * The snapshot is `SessionListState`: `ids` in display order, `byId` row
  * summaries with their own projection values, and `projectionsBySession` with
  * the freshly pulled values for sessions whose projections were read.
  * @param list - session-list snapshot from `ctx.sessions.list`.
- * @returns projections in list order.
+ * @returns goals in list order.
  */
-export function collectObservations(list: unknown): Observations {
-  if (!isRecord(list)) return NO_OBSERVATIONS
+export function readGoals(list: unknown): GoalRecord[] {
+  if (!isRecord(list)) return []
   const byId = isRecord(list.byId) ? list.byId : {}
   const projections = isRecord(list.projectionsBySession) ? list.projectionsBySession : {}
   const ids: string[] = []
@@ -91,7 +81,6 @@ export function collectObservations(list: unknown): Observations {
   }
   for (const id of Object.keys(projections)) if (!ids.includes(id)) ids.push(id)
   const goals: GoalRecord[] = []
-  const queued: QueuedGoal[] = []
   for (const id of ids) {
     const row = isRecord(byId[id]) ? byId[id] : undefined
     const title = row === undefined
@@ -103,9 +92,8 @@ export function collectObservations(list: unknown): Observations {
     if (isRecord(projected) && isRecord(projected.values)) Object.assign(values, projected.values)
     const goal = goalRecordOf(id, title, values.goal)
     if (goal !== null) goals.push(goal)
-    queued.push(...queuedGoalsOf(id, title, values.inbox))
   }
-  return { goals, queued }
+  return goals
 }
 
 /**

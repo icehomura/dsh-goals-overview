@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { collectObservations, PROFILE_GLOBAL, readInjectedProfile } from '../src/core/dsh-projection.ts'
+import { PROFILE_GLOBAL, readGoals, readInjectedProfile } from '../src/core/dsh-projection.ts'
 
 const goalProjection = {
   goal: { id: 'goal-1', revision: 2, objective: 'Ship it', phase: 'active', maxGoalRounds: 30 },
@@ -8,19 +8,12 @@ const goalProjection = {
   updatedAt: 9_000,
 }
 
-const inbox = {
-  'next-turn': [
-    { id: 'm1', content: [{ type: 'text', text: '/GOAL queued one' }] },
-  ],
-  'next-step': [],
-}
-
-describe('collectObservations', () => {
-  it('reads goals and queues from the session-list snapshot', () => {
+describe('readGoals', () => {
+  it('reads goals from the session-list snapshot in list order', () => {
     const list = {
       ids: ['s1', 's2'],
       byId: {
-        s1: { displayTitle: 'First session', projectionValues: { goal: goalProjection, inbox } },
+        s1: { displayTitle: 'First session', projectionValues: { goal: goalProjection } },
         s2: { displayTitle: 'Second session' },
       },
       projectionsBySession: {
@@ -32,13 +25,10 @@ describe('collectObservations', () => {
         },
       },
     }
-    const observations = collectObservations(list)
-    expect(observations.goals.map(item => [item.sessionId, item.id, item.roundsStarted])).toEqual([
+    const goals = readGoals(list)
+    expect(goals.map(goal => [goal.sessionId, goal.id, goal.roundsStarted])).toEqual([
       ['s1', 'goal-1', 4],
       ['s2', 'goal-2', 4],
-    ])
-    expect(observations.queued.map(item => [item.id, item.objective, item.sessionTitle])).toEqual([
-      ['m1', 'queued one', 'First session'],
     ])
   })
 
@@ -48,7 +38,7 @@ describe('collectObservations', () => {
       byId: { s1: { projectionValues: { goal: { ...goalProjection, roundsStarted: 1 } } } },
       projectionsBySession: { s1: { values: { goal: { ...goalProjection, roundsStarted: 7 } } } },
     }
-    expect(collectObservations(list).goals[0]?.roundsStarted).toBe(7)
+    expect(readGoals(list)[0]?.roundsStarted).toBe(7)
   })
 
   it('carries the blocker message only for blocked goals', () => {
@@ -65,7 +55,7 @@ describe('collectObservations', () => {
         },
       },
     }
-    expect(collectObservations(list).goals[0]?.blockedReason).toBe('Answer the question')
+    expect(readGoals(list)[0]?.blockedReason).toBe('Answer the question')
   })
 
   it('includes projected sessions missing from the list order', () => {
@@ -74,14 +64,14 @@ describe('collectObservations', () => {
       byId: {},
       projectionsBySession: { s9: { values: { goal: goalProjection } } },
     }
-    expect(collectObservations(list).goals.map(item => item.sessionId)).toEqual(['s9'])
+    expect(readGoals(list).map(goal => goal.sessionId)).toEqual(['s9'])
   })
 
   it('degrades instead of throwing on malformed snapshots', () => {
-    expect(collectObservations(null)).toEqual({ goals: [], queued: [] })
-    expect(collectObservations({ ids: [1, 's1'], byId: { s1: 'nope' } }).goals).toEqual([])
+    expect(readGoals(null)).toEqual([])
+    expect(readGoals({ ids: [1, 's1'], byId: { s1: 'nope' } })).toEqual([])
     const broken = { ids: ['s1'], byId: { s1: { projectionValues: { goal: { goal: { id: 'g' } } } } } }
-    expect(collectObservations(broken).goals).toEqual([])
+    expect(readGoals(broken)).toEqual([])
   })
 })
 

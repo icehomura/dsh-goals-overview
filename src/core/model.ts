@@ -1,14 +1,11 @@
 /**
  * Domain vocabulary of the goals overview: the durable goal lifecycle a
- * session projects, the pending queues that may hold a goal request, and the
+ * session projects, the archived copy of each goal this plugin keeps, and the
  * running profile reported by the host.
  */
 
 /** Durable goal lifecycle phase, as projected by the DSH goal domain. */
 export type GoalPhase = 'active' | 'paused' | 'blocked' | 'complete'
-
-/** Pending agent-input lane a queued goal request waits in. */
-export type QueueLane = 'next-turn' | 'next-step'
 
 /** Coarse transport a DSH profile serves. */
 export type ProfileKind = 'web' | 'desktop' | 'headless' | 'custom' | 'unknown'
@@ -45,33 +42,46 @@ export interface GoalRecord {
   readonly blockedReason?: string
 }
 
-/** One queued message whose text requests a goal. */
-export interface QueuedGoal {
-  /** Message identity inside its session's inbox projection. */
-  readonly id: string
-  /** Objective text after the `/GOAL` prefix, possibly empty. */
-  readonly objective: string
-  /** Lane the message waits in. */
-  readonly lane: QueueLane
-  /** Session whose queue holds the message. */
+/**
+ * One persisted goal record. The host keeps these in its archive file so a
+ * goal's exact wording survives goal replacement and clearing, which removes
+ * the projection the live board reads.
+ */
+export interface ArchivedGoal {
+  /** Stable identity: session id and goal id joined by NUL. */
+  readonly key: string
+  /** Session that owns the goal. */
   readonly sessionId: string
-  /** Human-facing session label. */
+  /** Human-facing session label at save time. */
   readonly sessionTitle: string
-  /** Attachments carried by the queued message. */
-  readonly attachments: QueueAttachments
-  /** Epoch milliseconds this browser first observed the entry, absent until then. */
-  readonly firstSeenAt?: number
+  /** Goal identity inside its session. */
+  readonly goalId: string
+  /** Exact objective text, saved verbatim. */
+  readonly objective: string
+  /** Lifecycle phase at save time. */
+  readonly phase: GoalPhase
+  /** Admitted continuation rounds at save time. */
+  readonly roundsStarted: number
+  /** Admitted round cap at save time. */
+  readonly maxGoalRounds: number
+  /** Epoch milliseconds of the create mutation. */
+  readonly createdAt: number
+  /** Epoch milliseconds of the latest goal mutation. */
+  readonly updatedAt: number
+  /** Duration of the goal's last run in milliseconds. */
+  readonly runMs: number
+  /** Total progressing time across every run in milliseconds. */
+  readonly totalMs: number
+  /** Epoch milliseconds this record was last written. */
+  readonly savedAt: number
+  /** Present once the user removed the record from the list. */
+  readonly deletedAt?: number
 }
 
-/** Attachment summary of one queued message. */
-export interface QueueAttachments {
-  /** Number of image blocks. */
-  readonly images: number
-  /** Number of file blocks. */
-  readonly files: number
-  /** Names of the attached files in block order. */
-  readonly fileNames: readonly string[]
-}
+/** One mutation of the archive. */
+export type ArchiveOperation =
+  | { readonly kind: 'upsert'; readonly entry: ArchivedGoal }
+  | { readonly kind: 'remove'; readonly key: string }
 
 /** Classify a reported profile name. */
 export function profileKindOf(name: string | null): ProfileKind {

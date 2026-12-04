@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { applyArchiveOperations, archiveKeyOf } from '../src/core/archive.ts'
 import { buildBoard, emptyBoard } from '../src/core/board.ts'
-import type { GoalRecord, ProfileInfo } from '../src/core/model.ts'
+import type { ArchivedGoal, GoalRecord, ProfileInfo } from '../src/core/model.ts'
 import { profileOf } from '../src/core/model.ts'
 import { GoalRunTracker } from '../src/core/timer.ts'
 
@@ -22,8 +23,27 @@ function goal(overrides: Partial<GoalRecord> = {}): GoalRecord {
   }
 }
 
+function archived(overrides: Partial<ArchivedGoal> = {}): ArchivedGoal {
+  return {
+    key: archiveKeyOf('session-1', 'done-1'),
+    sessionId: 'session-1',
+    sessionTitle: 'Session one',
+    goalId: 'done-1',
+    objective: 'Finished goal',
+    phase: 'complete',
+    roundsStarted: 4,
+    maxGoalRounds: 20,
+    createdAt: T0 - 100_000,
+    updatedAt: T0 - 40_000,
+    runMs: 60_000,
+    totalMs: 60_000,
+    savedAt: T0 - 39_000,
+    ...overrides,
+  }
+}
+
 describe('buildBoard', () => {
-  it('counts running, blocked, and queued goals', () => {
+  it('counts running, blocked, and archived completed goals', () => {
     const tracker = new GoalRunTracker()
     const goals = [
       goal({ id: 'g1', createdAt: T0 }),
@@ -32,20 +52,11 @@ describe('buildBoard', () => {
       goal({ id: 'g4', phase: 'complete', createdAt: T0, updatedAt: T0 + 4_000 }),
     ]
     tracker.observe(goals, T0 + 20_000)
-    const board = buildBoard({
-      profile,
-      goals,
-      queued: [
-        { id: 'q1', objective: 'one', lane: 'next-turn', sessionId: 's1', sessionTitle: 'S1', attachments: { images: 0, files: 0, fileNames: [] } },
-        { id: 'q2', objective: 'two', lane: 'next-turn', sessionId: 's1', sessionTitle: 'S1', attachments: { images: 1, files: 2, fileNames: ['a.png', 'b.pdf'] } },
-      ],
-      tracker,
-      at: T0 + 20_000,
-    })
+    const board = buildBoard({ profile, goals, tracker, at: T0 + 20_000, archive: [archived()] })
     expect(board.runningCount).toBe(2)
     expect(board.blockedCount).toBe(1)
-    expect(board.queuedCount).toBe(2)
-    expect(board.totalActiveCount).toBe(4)
+    expect(board.completedCount).toBe(1)
+    expect(board.completed[0]?.goalId).toBe('done-1')
     expect(board.profile).toEqual({ name: 'web', kind: 'web' })
   })
 
@@ -56,31 +67,32 @@ describe('buildBoard', () => {
       goal({ id: 'early', createdAt: T0, updatedAt: T0 }),
     ]
     tracker.observe(goals, T0 + 40_000)
-    const board = buildBoard({ profile, goals, queued: [], tracker, at: T0 + 40_000 })
+    const board = buildBoard({ profile, goals, tracker, at: T0 + 40_000 })
     expect(board.running.map(item => item.id)).toEqual(['early', 'late'])
   })
 
-  it('formats the round counter and attaches first-seen times', () => {
+  it('hides deleted records and records a live goal still shows', () => {
     const tracker = new GoalRunTracker()
-    const goals = [goal({ roundsStarted: 3, maxGoalRounds: 12 })]
+    const live = goal({ id: 'done-1', phase: 'complete', createdAt: T0, updatedAt: T0 + 1 })
+    tracker.observe([live], T0 + 2)
+    const deleted = archived({ deletedAt: T0 })
+    const board = buildBoard({ profile, goals: [live], tracker, at: T0 + 2, archive: [deleted] })
+    expect(board.completedCount).toBe(0)
+  })
+
+  it('formats the round counter and keeps the blocker', () => {
+    const tracker = new GoalRunTracker()
+    const goals = [goal({ roundsStarted: 3, maxGoalRounds: 12 }), goal({ id: 'b', phase: 'blocked', blockedReason: 'needs input' })]
     tracker.observe(goals, T0)
-    const board = buildBoard({
-      profile,
-      goals,
-      queued: [{ id: 'q1', objective: 'one', lane: 'next-step', sessionId: 's1', sessionTitle: 'S1', attachments: { images: 0, files: 0, fileNames: [] } }],
-      tracker,
-      at: T0,
-      queueFirstSeen: new Map([[`s1\u0000q1`, T0]]),
-    })
+    const board = buildBoard({ profile, goals, tracker, at: T0 })
     expect(board.running[0]?.rounds).toBe('3/12')
-    expect(board.queued[0]?.firstSeenAt).toBe(T0)
+    expect(board.blocked[0]?.blockedReason).toBe('needs input')
   })
 
   it('returns an empty board without projections', () => {
     expect(emptyBoard(profileOf('headless'))).toMatchObject({
       runningCount: 0,
-      queuedCount: 0,
-      totalActiveCount: 0,
+      completedCount: 0,
       profile: { name: 'headless', kind: 'headless' },
     })
   })

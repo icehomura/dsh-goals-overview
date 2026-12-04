@@ -18,6 +18,22 @@ export function formatDuration(ms: number): string {
 }
 
 /**
+ * Render one instant as a short local date and time.
+ * @param ms - epoch milliseconds.
+ * @returns localized text such as `12月3日 14:05`.
+ */
+export function formatTimestamp(ms: number): string {
+  const date = new Date(ms)
+  if (Number.isNaN(date.getTime())) return '—'
+  return new Intl.DateTimeFormat(undefined, {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date)
+}
+
+/**
  * Render a round counter as `started/max`.
  * @param started - admitted rounds.
  * @param max - admitted round cap.
