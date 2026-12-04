@@ -62,6 +62,9 @@ h1, h2, h3, p { margin: 0; }
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.48), 0 4px 14px rgba(0, 0, 0, 0.3);
 }
 
+/* A live resize must track the pointer without the morph transition. */
+.dgo-ball[data-resizing='true'] { transition: none; }
+
 /* Collapsed capsule */
 
 .dgo-pill {
@@ -151,8 +154,8 @@ h1, h2, h3, p { margin: 0; }
   inset: 0;
   display: flex;
   flex-direction: column;
-  width: 364px;
-  height: 544px;
+  width: 100%;
+  height: 100%;
   opacity: 0;
   transform: scale(0.965);
   transform-origin: 92% 100%;
@@ -179,6 +182,43 @@ h1, h2, h3, p { margin: 0; }
 .dgo-head:active { cursor: grabbing; }
 
 .dgo-head .dgo-collapse { cursor: pointer; }
+
+/* Edge and corner handles of the expanded card. */
+.dgo-resize {
+  position: absolute;
+  z-index: 3;
+  touch-action: none;
+}
+
+.dgo-resize[data-dir='n'],
+.dgo-resize[data-dir='s'] {
+  left: 12px;
+  right: 12px;
+  height: 7px;
+}
+
+.dgo-resize[data-dir='n'] { top: 0; cursor: ns-resize; }
+.dgo-resize[data-dir='s'] { bottom: 0; cursor: ns-resize; }
+
+.dgo-resize[data-dir='e'],
+.dgo-resize[data-dir='w'] {
+  top: 12px;
+  bottom: 12px;
+  width: 7px;
+}
+
+.dgo-resize[data-dir='e'] { right: 0; cursor: ew-resize; }
+.dgo-resize[data-dir='w'] { left: 0; cursor: ew-resize; }
+
+.dgo-resize[data-dir='nw'] { top: 0; left: 0; width: 14px; height: 14px; cursor: nwse-resize; }
+.dgo-resize[data-dir='ne'] { top: 0; right: 0; width: 14px; height: 14px; cursor: nesw-resize; }
+.dgo-resize[data-dir='sw'] { bottom: 0; left: 0; width: 14px; height: 14px; cursor: nesw-resize; }
+.dgo-resize[data-dir='se'] { bottom: 0; right: 0; width: 14px; height: 14px; cursor: nwse-resize; }
+
+.dgo-resize:hover {
+  background: color-mix(in srgb, var(--dgo-accent) 22%, transparent);
+  border-radius: 2px;
+}
 
 .dgo-headText { flex: 1; min-width: 0; }
 
@@ -514,9 +554,7 @@ h1, h2, h3, p { margin: 0; }
 }
 
 @media (max-width: 480px) {
-  .dgo-root { right: 12px; bottom: 12px; }
-  .dgo-ball[data-open='true'] { width: calc(100vw - 24px); max-width: 364px; }
-  .dgo-card { width: 100%; }
+  .dgo-ball[data-open='true'] { max-width: calc(100vw - 24px); }
 }
 
 @media (hover: none) {

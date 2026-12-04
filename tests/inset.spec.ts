@@ -4,11 +4,16 @@ import {
   BALL_WIDTH,
   CARD_HEIGHT,
   CARD_WIDTH,
+  DEFAULT_CARD_SIZE,
   DEFAULT_INSET,
   EDGE_GAP,
+  MIN_CARD_SIZE,
   clampInset,
+  clampSize,
   readStoredInset,
+  readStoredSize,
   storeInset,
+  storeSize,
 } from '../src/ui/inset.ts'
 
 const viewport = { width: 1280, height: 900 }
@@ -40,6 +45,50 @@ describe('clampInset', () => {
       right: DEFAULT_INSET.right,
       bottom: DEFAULT_INSET.bottom,
     })
+  })
+})
+
+describe('clampSize', () => {
+  it('keeps the default card size', () => {
+    expect(clampSize(DEFAULT_CARD_SIZE, viewport, DEFAULT_INSET)).toEqual(DEFAULT_CARD_SIZE)
+  })
+
+  it('enforces the minimum size', () => {
+    expect(clampSize({ width: 10, height: 10 }, viewport, DEFAULT_INSET)).toEqual(MIN_CARD_SIZE)
+  })
+
+  it('fits the card in the space left of its anchor', () => {
+    const inset = { right: 40, bottom: 30 }
+    const size = clampSize({ width: 5000, height: 5000 }, viewport, inset)
+    expect(size.width).toBe(viewport.width - inset.right - EDGE_GAP)
+    expect(size.height).toBe(viewport.height - inset.bottom - EDGE_GAP)
+  })
+})
+
+describe('stored size', () => {
+  function fakeStorage(initial?: string): Storage {
+    let value = initial
+    return {
+      getItem: () => value ?? null,
+      setItem: (_key, next) => { value = next },
+      removeItem: () => { value = undefined },
+      clear: () => { value = undefined },
+      key: () => null,
+      length: 0,
+    } as Storage
+  }
+
+  it('round-trips a size', () => {
+    const storage = fakeStorage()
+    storeSize(storage, { width: 420, height: 500 })
+    expect(readStoredSize(storage)).toEqual({ width: 420, height: 500 })
+  })
+
+  it('returns the default for missing or malformed values', () => {
+    expect(readStoredSize(fakeStorage())).toEqual(DEFAULT_CARD_SIZE)
+    expect(readStoredSize(fakeStorage('nope'))).toEqual(DEFAULT_CARD_SIZE)
+    expect(readStoredSize(fakeStorage('{"width":"x","height":2}'))).toEqual(DEFAULT_CARD_SIZE)
+    expect(readStoredSize(undefined)).toEqual(DEFAULT_CARD_SIZE)
   })
 })
 

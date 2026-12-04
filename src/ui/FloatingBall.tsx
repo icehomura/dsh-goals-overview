@@ -11,16 +11,31 @@ import {
 import type { BoardState } from '../core/board.ts'
 import { ArchivedRow, GoalRow } from './GoalRows.tsx'
 import {
+  EDGE_GAP,
+  MIN_CARD_SIZE,
   clampInset,
+  clampSize,
   readStoredInset,
+  readStoredSize,
   storeInset,
+  storeSize,
   type OverlayInset,
+  type OverlaySize,
 } from './inset.ts'
 import type { Messages } from './messages.ts'
 import { StatusGlyph, type StatusState } from './StatusGlyph.tsx'
 
 /** Movement in pixels that turns a press into a drag instead of a click. */
 const DRAG_THRESHOLD = 4
+
+/** Edges and corners that resize the expanded card. */
+const RESIZE_DIRECTIONS = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'] as const
+type ResizeDirection = (typeof RESIZE_DIRECTIONS)[number]
+
+/** Keep one coordinate inside a range. */
+function clampBetween(value: number, min: number, max: number): number {
+  return Math.min(Math.max(value, min), Math.max(min, max))
+}
 
 /** Current viewport, safe when no DOM exists. */
 function viewportOf(): { width: number; height: number } {
@@ -89,8 +104,21 @@ export function FloatingBall({
   const cardId = useId()
   const closeRef = useRef<HTMLButtonElement>(null)
   const [inset, setInset] = useState<OverlayInset>(() => clampInset(readStoredInset(storageOf()), viewportOf(), false))
+  const [size, setSize] = useState<OverlaySize>(() => clampSize(readStoredSize(storageOf()), viewportOf(), inset))
+  const [resizing, setResizing] = useState(false)
   const drag = useRef<{ pointerId: number; startX: number; startY: number; start: OverlayInset; moved: boolean } | null>(null)
+  const resize = useRef<{
+    pointerId: number
+    direction: ResizeDirection
+    startX: number
+    startY: number
+    startSize: OverlaySize
+    startInset: OverlayInset
+  } | null>(null)
   const suppressClick = useRef(false)
+  // Latest placement for the window-resize listener, without re-subscribing on every move.
+  const placement = useRef({ inset, size, expanded })
+  placement.current = { inset, size, expanded }
   const profileLabel = board.profile.name ?? messages.unknownProfile
   const empty = board.runningCount === 0 && board.blockedCount === 0 && board.completedCount === 0
   // A running goal owns the spinner; otherwise the latest outcome decides the mark.
@@ -102,20 +130,25 @@ export function FloatingBall({
 
   // Keep the widget on screen while the card is open and after a viewport resize.
   useEffect(() => {
-    setInset(current => clampInset(current, viewportOf(), expanded))
+    setInset(current => clampInset(current, viewportOf(), expanded, size))
+    // The card size is only read when the card opens or closes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [expanded])
 
   useEffect(() => {
-    const onResize = (): void => {
-      setInset(current => {
-        const next = clampInset(current, viewportOf(), expanded)
-        storeInset(storageOf(), next)
-        return next
-      })
+    const onWindowResize = (): void => {
+      const current = placement.current
+      const viewport = viewportOf()
+      const nextInset = clampInset(current.inset, viewport, current.expanded, current.size)
+      const nextSize = clampSize(current.size, viewport, nextInset)
+      setInset(nextInset)
+      setSize(nextSize)
+      storeInset(storageOf(), nextInset)
+      storeSize(storageOf(), nextSize)
     }
-    window.addEventListener('resize', onResize)
-    return () => { window.removeEventListener('resize', onResize) }
-  }, [expanded])
+    window.addEventListener('resize', onWindowResize)
+    return () => { window.removeEventListener('resize', onWindowResize) }
+  }, [])
 
   useEffect(() => {
     if (!expanded) return
@@ -159,7 +192,7 @@ export function FloatingBall({
     setInset(clampInset({
       right: current.start.right - dx,
       bottom: current.start.bottom - dy,
-    }, viewportOf(), expanded))
+    }, viewportOf(), expanded, size))
   }
 
   const onPointerUp = (event: ReactPointerEvent<HTMLElement>): void => {
@@ -176,6 +209,69 @@ export function FloatingBall({
     })
   }
 
+  /** Start resizing from one edge or corner of the expanded card. */
+  const beginResize = (event: ReactPointerEvent<HTMLElement>, direction: ResizeDirection): void => {
+    if (!expanded || event.button !== 0) return
+    event.preventDefault()
+    event.stopPropagation()
+    event.currentTarget.setPointerCapture(event.pointerId)
+    resize.current = {
+      pointerId: event.pointerId,
+      direction,
+      startX: event.clientX,
+      startY: event.clientY,
+      startSize: size,
+      startInset: inset,
+    }
+    setResizing(true)
+  }
+
+  const onResizeMove = (event: ReactPointerEvent<HTMLElement>): void => {
+    const current = resize.current
+    if (current === null || current.pointerId !== event.pointerId) return
+    const viewport = viewportOf()
+    const dx = event.clientX - current.startX
+    const dy = event.clientY - current.startY
+    const startRight = viewport.width - current.startInset.right
+    const startBottom = viewport.height - current.startInset.bottom
+    let left = startRight - current.startSize.width
+    let right = startRight
+    let top = startBottom - current.startSize.height
+    let bottom = startBottom
+    if (current.direction.includes('w')) {
+      left = clampBetween(left + dx, EDGE_GAP, right - MIN_CARD_SIZE.width)
+    }
+    if (current.direction.includes('e')) {
+      right = clampBetween(right + dx, left + MIN_CARD_SIZE.width, viewport.width - EDGE_GAP)
+    }
+    if (current.direction.includes('n')) {
+      top = clampBetween(top + dy, EDGE_GAP, bottom - MIN_CARD_SIZE.height)
+    }
+    if (current.direction.includes('s')) {
+      bottom = clampBetween(bottom + dy, top + MIN_CARD_SIZE.height, viewport.height - EDGE_GAP)
+    }
+    setSize({ width: right - left, height: bottom - top })
+    setInset({ right: viewport.width - right, bottom: viewport.height - bottom })
+  }
+
+  const endResize = (event: ReactPointerEvent<HTMLElement>): void => {
+    const current = resize.current
+    if (current === null || current.pointerId !== event.pointerId) return
+    resize.current = null
+    setResizing(false)
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+    setSize(value => {
+      storeSize(storageOf(), value)
+      return value
+    })
+    setInset(value => {
+      storeInset(storageOf(), value)
+      return value
+    })
+  }
+
   const clear = (): void => {
     if (board.completedCount === 0) return
     if (window.confirm(messages.clearConfirm(board.completedCount))) onClearCompleted()
@@ -183,7 +279,12 @@ export function FloatingBall({
 
   return (
     <div className="dgo-root" style={{ right: inset.right, bottom: inset.bottom }}>
-      <div className="dgo-ball" data-open={expanded ? 'true' : 'false'}>
+      <div
+        className="dgo-ball"
+        data-open={expanded ? 'true' : 'false'}
+        data-resizing={resizing ? 'true' : 'false'}
+        style={expanded ? { width: size.width, height: size.height } : undefined}
+      >
         <button
           type="button"
           className="dgo-pill"
@@ -315,6 +416,19 @@ export function FloatingBall({
             <span>{messages.footnote}</span>
           </footer>
         </section>
+
+        {expanded && RESIZE_DIRECTIONS.map(direction => (
+          <span
+            key={direction}
+            className="dgo-resize"
+            data-dir={direction}
+            aria-hidden="true"
+            onPointerDown={event => { beginResize(event, direction) }}
+            onPointerMove={onResizeMove}
+            onPointerUp={endResize}
+            onPointerCancel={endResize}
+          />
+        ))}
       </div>
     </div>
   )
