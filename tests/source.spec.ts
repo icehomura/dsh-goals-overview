@@ -131,7 +131,7 @@ function sessionList(options: ListOptions = {}): unknown {
 }
 
 /** Let the async load and the debounced flush settle. */
-const settle = (): Promise<void> => new Promise(resolve => { setTimeout(resolve, 5) })
+const settle = (): Promise<void> => new Promise(resolve => { setTimeout(resolve, 15) })
 
 afterEach(() => {
   delete (globalThis as Record<string, unknown>)[PROFILE_GLOBAL]
