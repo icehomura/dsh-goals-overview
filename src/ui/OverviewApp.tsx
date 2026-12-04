@@ -18,6 +18,10 @@ export interface OverviewAppProps {
   readonly locale?: string
   /** Whether the card starts expanded. */
   readonly defaultExpanded?: boolean
+  /** Delete one persisted completed record. */
+  readonly onDeleteArchived?: (key: string) => void
+  /** Delete every visible completed record. */
+  readonly onClearCompleted?: () => void
 }
 
 /** Browser locale, without assuming a DOM exists. */
@@ -28,10 +32,12 @@ function detectLocale(): string {
 
 /**
  * Render the overview from a live source.
- * @param props - source, optional locale, and initial expansion.
+ * @param props - source, optional locale, initial expansion, and archive actions.
  * @returns the floating ball.
  */
-export function OverviewApp({ source, locale, defaultExpanded = false }: OverviewAppProps): JSX.Element {
+export function OverviewApp({
+  source, locale, defaultExpanded = false, onDeleteArchived, onClearCompleted,
+}: OverviewAppProps): JSX.Element {
   const board = useSyncExternalStore(source.subscribe, source.getSnapshot, source.getSnapshot)
   const messages = useMemo(() => messagesFor(locale ?? detectLocale()), [locale])
   const [expanded, setExpanded] = useState(defaultExpanded)
@@ -43,6 +49,8 @@ export function OverviewApp({ source, locale, defaultExpanded = false }: Overvie
       messages={messages}
       expanded={expanded}
       onExpandedChange={setExpanded}
+      onDeleteArchived={onDeleteArchived ?? (() => {})}
+      onClearCompleted={onClearCompleted ?? (() => {})}
     />
   )
 }

@@ -16,6 +16,10 @@ export interface MountOverviewOptions {
   readonly locale?: string
   /** Whether the card starts expanded. */
   readonly defaultExpanded?: boolean
+  /** Delete one persisted completed record. */
+  readonly onDeleteArchived?: (key: string) => void
+  /** Delete every visible completed record. */
+  readonly onClearCompleted?: () => void
 }
 
 /**
@@ -33,6 +37,8 @@ export function mountOverview(source: OverviewSource, options: MountOverviewOpti
       source={source}
       locale={options.locale}
       defaultExpanded={options.defaultExpanded ?? false}
+      onDeleteArchived={options.onDeleteArchived}
+      onClearCompleted={options.onClearCompleted}
     />,
   )
   let mounted = true

@@ -1,6 +1,6 @@
 /**
  * Copy of the floating ball. The overview ships Chinese and English; the
- * browser locale selects one and the plugin uses the same defaults.
+ * browser locale selects one.
  */
 
 /** One message table. */
@@ -13,33 +13,29 @@ export interface Messages {
   readonly title: string
   /** Empty value when the host reported no profile. */
   readonly unknownProfile: string
-  /** Running section heading. */
+  /** Section headings. */
   readonly running: string
-  /** Queued section heading. */
-  readonly queued: string
-  /** Blocked section heading. */
   readonly blocked: string
-  /** Shown when nothing is running or queued. */
+  readonly completed: string
+  /** Shown when nothing is running, blocked, or completed. */
   readonly idle: string
-  /** Running goal count sentence. */
+  /** Shown when no completed record exists yet. */
+  readonly completedEmpty: string
+  /** Count sentences. */
   readonly runningCount: (count: number) => string
-  /** Queued goal count sentence. */
-  readonly queuedCount: (count: number) => string
-  /** Blocked goal count sentence. */
   readonly blockedCount: (count: number) => string
+  readonly completedCount: (count: number) => string
   /** Round counter label. */
   readonly rounds: (rounds: string) => string
-  /** Footer explanation of what is counted. */
+  /** Row actions. */
+  readonly copy: string
+  readonly copied: string
+  readonly delete: string
+  /** Clear-all action and its confirmation. */
+  readonly clear: string
+  readonly clearConfirm: (count: number) => string
+  /** Footer explanation of where records live. */
   readonly footnote: string
-  /** Queued row status. */
-  readonly waiting: string
-  /** Attachment count labels. */
-  readonly images: (count: number) => string
-  readonly files: (count: number) => string
-  /** Blocked row status fallback. */
-  readonly blockedFallback: string
-  /** Section heading for the profile label. */
-  readonly profileLabel: string
 }
 
 const zh: Messages = {
@@ -48,19 +44,20 @@ const zh: Messages = {
   title: '目标概览',
   unknownProfile: '未知 profile',
   running: '运行中',
-  queued: '排队中',
   blocked: '已阻塞',
+  completed: '已完成',
   idle: '没有运行中的目标',
+  completedEmpty: '还没有已完成的目标',
   runningCount: count => `${count} 个目标运行中`,
-  queuedCount: count => `${count} 个目标排队中`,
   blockedCount: count => `${count} 个目标已阻塞`,
+  completedCount: count => `${count} 个已完成目标`,
   rounds: rounds => `第 ${rounds} 轮`,
-  footnote: '统计未发送队列中以 /GOAL 开头的请求',
-  waiting: '等待运行',
-  images: count => `${count} 张图片`,
-  files: count => `${count} 个文件`,
-  blockedFallback: '等待处理',
-  profileLabel: 'Profile',
+  copy: '复制目标原文',
+  copied: '已复制',
+  delete: '删除这条记录',
+  clear: '清空',
+  clearConfirm: count => `删除全部 ${count} 条已完成记录？此操作不可撤销。`,
+  footnote: '原文保存在 $DSH_HOME/goals-overview/archive.json',
 }
 
 const en: Messages = {
@@ -69,19 +66,20 @@ const en: Messages = {
   title: 'Goals overview',
   unknownProfile: 'unknown profile',
   running: 'Running',
-  queued: 'Queued',
   blocked: 'Blocked',
+  completed: 'Completed',
   idle: 'No goal is running',
+  completedEmpty: 'No completed goal yet',
   runningCount: count => `${count} ${count === 1 ? 'goal' : 'goals'} running`,
-  queuedCount: count => `${count} ${count === 1 ? 'goal' : 'goals'} queued`,
   blockedCount: count => `${count} ${count === 1 ? 'goal' : 'goals'} blocked`,
+  completedCount: count => `${count} completed ${count === 1 ? 'goal' : 'goals'}`,
   rounds: rounds => `round ${rounds}`,
-  footnote: 'Counts unsent queue entries that start with /GOAL',
-  waiting: 'Waiting',
-  images: count => `${count} ${count === 1 ? 'image' : 'images'}`,
-  files: count => `${count} ${count === 1 ? 'file' : 'files'}`,
-  blockedFallback: 'Needs attention',
-  profileLabel: 'Profile',
+  copy: 'Copy objective',
+  copied: 'Copied',
+  delete: 'Delete this record',
+  clear: 'Clear',
+  clearConfirm: count => `Delete all ${count} completed records? This cannot be undone.`,
+  footnote: 'Objectives live in $DSH_HOME/goals-overview/archive.json',
 }
 
 /**

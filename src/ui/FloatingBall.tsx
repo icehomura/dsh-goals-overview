@@ -1,12 +1,12 @@
 /**
  * Floating ball surface. A capsule shows the serving profile and the number of
  * goals running; expanding it morphs the same element into a rounded card that
- * lists running, queued, and blocked goals.
+ * lists running, blocked, and persisted completed goals.
  */
 
 import { useEffect, useId, useRef, type JSX, type ReactNode } from 'react'
 import type { BoardState } from '../core/board.ts'
-import { GoalRow, QueuedRow } from './GoalRows.tsx'
+import { ArchivedRow, GoalRow } from './GoalRows.tsx'
 import type { Messages } from './messages.ts'
 
 /** Props of the floating ball. */
@@ -21,12 +21,17 @@ export interface FloatingBallProps {
   readonly expanded: boolean
   /** Request one expansion state. */
   readonly onExpandedChange: (expanded: boolean) => void
+  /** Delete one persisted completed record. */
+  readonly onDeleteArchived: (key: string) => void
+  /** Delete every visible completed record. */
+  readonly onClearCompleted: () => void
 }
 
-/** One titled list section. */
-function Section({ title, count, children }: {
+/** One titled list section with an optional trailing action. */
+function Section({ title, count, action, children }: {
   readonly title: string
   readonly count: number
+  readonly action?: ReactNode
   readonly children: ReactNode
 }): JSX.Element {
   return (
@@ -34,6 +39,7 @@ function Section({ title, count, children }: {
       <h3 className="dgo-sectionHead">
         <span>{title}</span>
         <span className="dgo-sectionCount">{count}</span>
+        {action}
       </h3>
       <ul>{children}</ul>
     </section>
@@ -42,14 +48,16 @@ function Section({ title, count, children }: {
 
 /**
  * Render the floating ball.
- * @param props - board, clock, copy, and expansion state.
+ * @param props - board, clock, copy, expansion state, and archive actions.
  * @returns the capsule or its expanded card.
  */
-export function FloatingBall({ board, now, messages, expanded, onExpandedChange }: FloatingBallProps): React.JSX.Element {
+export function FloatingBall({
+  board, now, messages, expanded, onExpandedChange, onDeleteArchived, onClearCompleted,
+}: FloatingBallProps): JSX.Element {
   const cardId = useId()
   const closeRef = useRef<HTMLButtonElement>(null)
   const profileLabel = board.profile.name ?? messages.unknownProfile
-  const empty = board.runningCount === 0 && board.queuedCount === 0 && board.blockedCount === 0
+  const empty = board.runningCount === 0 && board.blockedCount === 0 && board.completedCount === 0
 
   useEffect(() => {
     if (!expanded) return
@@ -60,6 +68,11 @@ export function FloatingBall({ board, now, messages, expanded, onExpandedChange 
     document.addEventListener('keydown', onKeyDown)
     return () => { document.removeEventListener('keydown', onKeyDown) }
   }, [expanded, onExpandedChange])
+
+  const clear = (): void => {
+    if (board.completedCount === 0) return
+    if (window.confirm(messages.clearConfirm(board.completedCount))) onClearCompleted()
+  }
 
   return (
     <div className="dgo-root">
@@ -78,11 +91,6 @@ export function FloatingBall({ board, now, messages, expanded, onExpandedChange 
             <span className="dgo-pillName" title={profileLabel}>{profileLabel}</span>
             <span className="dgo-pillCount">{messages.runningCount(board.runningCount)}</span>
           </span>
-          {board.queuedCount > 0 && (
-            <span className="dgo-pillQueue" title={messages.queuedCount(board.queuedCount)}>
-              +{board.queuedCount}
-            </span>
-          )}
         </button>
 
         <section
@@ -96,12 +104,12 @@ export function FloatingBall({ board, now, messages, expanded, onExpandedChange 
             <div className="dgo-headText">
               <div className="dgo-profileRow">
                 <span className="dgo-profile" title={profileLabel}>{profileLabel}</span>
-                <span className="dgo-kind" title={messages.profileLabel}>{board.profile.kind}</span>
+                <span className="dgo-kind" title={messages.title}>{board.profile.kind}</span>
               </div>
               <div className="dgo-meta">
                 {empty
                   ? messages.idle
-                  : `${messages.runningCount(board.runningCount)} · ${messages.queuedCount(board.queuedCount)}`}
+                  : `${messages.runningCount(board.runningCount)} · ${messages.completedCount(board.completedCount)}`}
               </div>
             </div>
             <button
@@ -130,12 +138,12 @@ export function FloatingBall({ board, now, messages, expanded, onExpandedChange 
               <div className="dgo-statLabel">{messages.running}</div>
             </div>
             <div className="dgo-stat">
-              <div className="dgo-statValue" data-tone="queued">{board.queuedCount}</div>
-              <div className="dgo-statLabel">{messages.queued}</div>
-            </div>
-            <div className="dgo-stat">
               <div className="dgo-statValue" data-tone="blocked">{board.blockedCount}</div>
               <div className="dgo-statLabel">{messages.blocked}</div>
+            </div>
+            <div className="dgo-stat">
+              <div className="dgo-statValue" data-tone="completed">{board.completedCount}</div>
+              <div className="dgo-statLabel">{messages.completed}</div>
             </div>
           </div>
 
@@ -148,13 +156,6 @@ export function FloatingBall({ board, now, messages, expanded, onExpandedChange 
                 ))}
               </Section>
             )}
-            {board.queuedCount > 0 && (
-              <Section title={messages.queued} count={board.queuedCount}>
-                {board.queued.map(item => (
-                  <QueuedRow key={`${item.sessionId}:${item.id}`} item={item} now={now} messages={messages} />
-                ))}
-              </Section>
-            )}
             {board.blockedCount > 0 && (
               <Section title={messages.blocked} count={board.blockedCount}>
                 {board.blocked.map(item => (
@@ -162,11 +163,32 @@ export function FloatingBall({ board, now, messages, expanded, onExpandedChange 
                 ))}
               </Section>
             )}
+            {board.completedCount > 0
+              ? (
+                <Section
+                  title={messages.completed}
+                  count={board.completedCount}
+                  action={(
+                    <button type="button" className="dgo-sectionAction" onClick={clear}>
+                      {messages.clear}
+                    </button>
+                  )}
+                >
+                  {board.completed.map(item => (
+                    <ArchivedRow
+                      key={item.key}
+                      item={item}
+                      messages={messages}
+                      onDelete={onDeleteArchived}
+                    />
+                  ))}
+                </Section>
+              )
+              : !empty && <div className="dgo-empty">{messages.completedEmpty}</div>}
           </div>
 
           <footer className="dgo-foot">
             <span>{messages.footnote}</span>
-            <span className="dgo-footTotal">{board.totalActiveCount}</span>
           </footer>
         </section>
       </div>

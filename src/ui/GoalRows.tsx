@@ -1,12 +1,12 @@
 /**
  * One row per tracked goal. Running rows tick with the supplied instant;
- * queued rows show how long this browser has watched them wait.
+ * archived rows show the persisted objective with copy and delete actions.
  */
 
-import type { JSX } from 'react'
+import { useEffect, useRef, useState, type JSX } from 'react'
 import type { GoalItem } from '../core/board.ts'
-import type { QueuedGoal } from '../core/model.ts'
-import { formatDuration } from '../core/format.ts'
+import { formatDuration, formatTimestamp } from '../core/format.ts'
+import type { ArchivedGoal } from '../core/model.ts'
 import { liveElapsed } from '../core/timer.ts'
 import type { Messages } from './messages.ts'
 
@@ -22,7 +22,7 @@ export function GoalRow({ item, now, messages }: {
       <span className="dgo-dot" data-phase={item.phase} aria-hidden="true" />
       <div className="dgo-rowBody">
         <div className="dgo-objective" data-empty={objective === ''} title={objective}>
-          {objective === '' ? '/GOAL' : objective}
+          {objective === '' ? '…' : objective}
         </div>
         <div className="dgo-rowMeta">
           <span className="dgo-session" title={item.sessionTitle}>{item.sessionTitle}</span>
@@ -40,44 +40,102 @@ export function GoalRow({ item, now, messages }: {
   )
 }
 
-/** One queued goal row. */
-export function QueuedRow({ item, now, messages }: {
-  readonly item: QueuedGoal
-  readonly now: number
+/** Copy one string, falling back to a hidden selection for older contexts. */
+async function copyText(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText !== undefined) {
+      await navigator.clipboard.writeText(text)
+      return true
+    }
+  } catch {
+    // fall through to the selection fallback
+  }
+  try {
+    const area = document.createElement('textarea')
+    area.value = text
+    area.setAttribute('readonly', '')
+    area.style.position = 'fixed'
+    area.style.opacity = '0'
+    document.body.appendChild(area)
+    area.select()
+    const copied = document.execCommand('copy')
+    area.remove()
+    return copied
+  } catch {
+    return false
+  }
+}
+
+/** One persisted completed goal row. */
+export function ArchivedRow({ item, messages, onDelete }: {
+  readonly item: ArchivedGoal
   readonly messages: Messages
+  readonly onDelete: (key: string) => void
 }): JSX.Element {
+  const [copied, setCopied] = useState(false)
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+
+  useEffect(() => () => {
+    if (timer.current !== undefined) clearTimeout(timer.current)
+  }, [])
+
   const objective = item.objective.trim()
-  const waited = item.firstSeenAt === undefined ? null : Math.max(0, now - item.firstSeenAt)
-  const { images, files, fileNames } = item.attachments
-  const detail = [objective === '' ? '/GOAL' : objective, ...fileNames].join('\n')
+  const copy = async (): Promise<void> => {
+    if (!await copyText(item.objective)) return
+    setCopied(true)
+    if (timer.current !== undefined) clearTimeout(timer.current)
+    timer.current = setTimeout(() => { setCopied(false) }, 1_400)
+  }
+
   return (
     <li className="dgo-row">
-      <span className="dgo-dot" data-phase="queued" aria-hidden="true" />
+      <span className="dgo-dot" data-phase="complete" aria-hidden="true" />
       <div className="dgo-rowBody">
-        <div className="dgo-objective" data-empty={objective === ''} title={detail}>
-          {objective === '' ? '/GOAL' : objective}
+        <div className="dgo-objective" data-empty={objective === ''} data-done="true" title={objective}>
+          {objective === '' ? '…' : objective}
         </div>
         <div className="dgo-rowMeta">
           <span className="dgo-session" title={item.sessionTitle}>{item.sessionTitle}</span>
           <span className="dgo-sep" aria-hidden="true">·</span>
-          <span>{messages.waiting}</span>
-          {images > 0 && (
-            <>
-              <span className="dgo-sep" aria-hidden="true">·</span>
-              <span className="dgo-attach">{messages.images(images)}</span>
-            </>
-          )}
-          {files > 0 && (
-            <>
-              <span className="dgo-sep" aria-hidden="true">·</span>
-              <span className="dgo-attach">{messages.files(files)}</span>
-            </>
-          )}
+          <span>{formatDuration(item.runMs)}</span>
+          <span className="dgo-sep" aria-hidden="true">·</span>
+          <span>{formatTimestamp(item.updatedAt)}</span>
         </div>
       </div>
-      {waited !== null && (
-        <span className="dgo-timer" data-tone="queued">{formatDuration(waited)}</span>
-      )}
+      <div className="dgo-actions">
+        <button
+          type="button"
+          className="dgo-iconButton"
+          data-copied={copied}
+          title={copied ? messages.copied : messages.copy}
+          aria-label={copied ? messages.copied : messages.copy}
+          onClick={() => { void copy() }}
+        >
+          {copied
+            ? (
+              <svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true">
+                <path d="M2.5 7.5l3 3 6-6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            )
+            : (
+              <svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true">
+                <rect x="4.5" y="4.5" width="7" height="7" rx="1.4" fill="none" stroke="currentColor" strokeWidth="1.3" />
+                <path d="M9.5 4.5V3.6A1.1 1.1 0 008.4 2.5H3.6A1.1 1.1 0 002.5 3.6v4.8A1.1 1.1 0 003.6 9.5h.9" fill="none" stroke="currentColor" strokeWidth="1.3" />
+              </svg>
+            )}
+        </button>
+        <button
+          type="button"
+          className="dgo-iconButton"
+          title={messages.delete}
+          aria-label={messages.delete}
+          onClick={() => { onDelete(item.key) }}
+        >
+          <svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true">
+            <path d="M3 4h8M5.2 4V2.8h3.6V4M4.2 4l.5 7.2h4.6l.5-7.2" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+      </div>
     </li>
   )
 }
