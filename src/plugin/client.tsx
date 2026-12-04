@@ -28,7 +28,10 @@ export function apply(ctx: ClientContext): void {
   if (typeof document === 'undefined') return
   if (ctx.sessions === undefined || ctx.sessions === null) return
   const source = createOverviewSource(ctx.sessions)
-  const unmount = mountOverview(source)
+  const unmount = mountOverview(source, {
+    onDeleteArchived: key => { source.deleteArchived(key) },
+    onClearCompleted: () => { source.clearCompleted() },
+  })
   let released = false
   const dispose = (): void => {
     if (released) return

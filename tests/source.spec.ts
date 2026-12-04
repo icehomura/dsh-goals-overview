@@ -1,8 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest'
+import { applyArchiveOperations, archiveKeyOf } from '../src/core/archive.ts'
 import { PROFILE_GLOBAL } from '../src/core/dsh-projection.ts'
-import { liveElapsed } from '../src/core/timer.ts'
+import type { ArchivedGoal, ArchiveOperation } from '../src/core/model.ts'
+import type { ArchiveTransport } from '../src/plugin/archive-transport.ts'
 import type { SessionsBridge } from '../src/plugin/source.ts'
 import { createOverviewSource } from '../src/plugin/source.ts'
+import { liveElapsed } from '../src/core/timer.ts'
 
 const T0 = 1_700_000_000_000
 
@@ -30,32 +33,53 @@ function fakeBridge(snapshot: unknown): FakeBridge {
   }
 }
 
+interface FakeTransport extends ArchiveTransport {
+  readonly writes: ArchiveOperation[][]
+  values(): readonly ArchivedGoal[]
+}
+
+function fakeTransport(initial: readonly ArchivedGoal[] = []): FakeTransport {
+  let entries: readonly ArchivedGoal[] = [...initial]
+  const writes: ArchiveOperation[][] = []
+  return {
+    writes,
+    values: () => entries,
+    async load() { return [...entries] },
+    async apply(operations) {
+      writes.push([...operations])
+      entries = applyArchiveOperations(entries, operations, T0)
+    },
+  }
+}
+
+function archived(overrides: Partial<ArchivedGoal> = {}): ArchivedGoal {
+  return {
+    key: archiveKeyOf('s1', 'done-1'),
+    sessionId: 's1',
+    sessionTitle: 'Release',
+    goalId: 'done-1',
+    objective: 'Finished objective',
+    phase: 'complete',
+    roundsStarted: 4,
+    maxGoalRounds: 20,
+    createdAt: T0 - 100_000,
+    updatedAt: T0 - 40_000,
+    runMs: 60_000,
+    totalMs: 60_000,
+    savedAt: T0 - 39_000,
+    ...overrides,
+  }
+}
+
 interface ListOptions {
-  /** Goal lifecycle phase; `null` omits the goal entirely. */
   phase?: string | null
-  /** Goal objective. */
   objective?: string
-  /** Latest goal mutation timestamp. */
   updatedAt?: number
-  /** Text of the queued message; `null` empties the queue. */
-  queueText?: string | null
-  /** Identity of the queued message. */
-  queueId?: string
 }
 
 function sessionList(options: ListOptions = {}): unknown {
   const phase = options.phase === undefined ? 'active' : options.phase
-  const projectionValues: Record<string, unknown> = {
-    inbox: options.queueText === null || options.queueText === undefined
-      ? { 'next-turn': [], 'next-step': [] }
-      : {
-        'next-turn': [{
-          id: options.queueId ?? 'm1',
-          content: [{ type: 'text', text: options.queueText }],
-        }],
-        'next-step': [],
-      },
-  }
+  const projectionValues: Record<string, unknown> = {}
   if (phase !== null) {
     projectionValues.goal = {
       goal: {
@@ -77,108 +101,119 @@ function sessionList(options: ListOptions = {}): unknown {
   }
 }
 
+/** Let the async load and the debounced flush settle. */
+const settle = (): Promise<void> => new Promise(resolve => { setTimeout(resolve, 5) })
+
 afterEach(() => {
   delete (globalThis as Record<string, unknown>)[PROFILE_GLOBAL]
 })
 
 describe('createOverviewSource', () => {
-  it('projects counts from the initial session snapshot', () => {
+  it('projects running goals and mirrors them into the archive', async () => {
     ;(globalThis as Record<string, unknown>)[PROFILE_GLOBAL] = { profile: 'web' }
-    const bridge = fakeBridge(sessionList({ queueText: '/GOAL queued one' }))
-    const source = createOverviewSource(bridge, { now: () => T0 + 5_000 })
+    const bridge = fakeBridge(sessionList())
+    const transport = fakeTransport()
+    const source = createOverviewSource(bridge, { now: () => T0 + 5_000, transport, flushDelayMs: 0 })
+    await settle()
     const board = source.getSnapshot()
     expect(board.profile).toEqual({ name: 'web', kind: 'web' })
     expect(board.runningCount).toBe(1)
-    expect(board.queuedCount).toBe(1)
-    expect(board.totalActiveCount).toBe(2)
-    expect(board.queued[0]?.firstSeenAt).toBe(T0 + 5_000)
+    expect(board.completedCount).toBe(0)
+    expect(transport.writes.flat().some(operation => operation.kind === 'upsert')).toBe(true)
+    expect(transport.values()[0]?.objective).toBe('Ship it')
     source.dispose()
   })
 
-  it('republishes the board when the session list changes', () => {
-    const bridge = fakeBridge(sessionList({ queueText: '/GOAL queued one' }))
-    let clock = T0 + 1_000
-    const source = createOverviewSource(bridge, { now: () => clock })
-    const seen: number[] = []
-    source.subscribe(() => { seen.push(source.getSnapshot().runningCount) })
-    clock = T0 + 30_000
-    bridge.update(sessionList({ phase: 'complete', updatedAt: T0 + 20_000, queueText: '/GOAL queued one' }))
-    expect(source.getSnapshot().runningCount).toBe(0)
-    expect(seen).toEqual([0])
+  it('loads persisted completed goals on start', async () => {
+    const bridge = fakeBridge(sessionList())
+    const transport = fakeTransport([archived()])
+    const source = createOverviewSource(bridge, { now: () => T0, transport, flushDelayMs: 0 })
+    await settle()
+    expect(source.getSnapshot().completedCount).toBe(1)
+    expect(source.getSnapshot().completed[0]?.objective).toBe('Finished objective')
     source.dispose()
   })
 
-  it('reflects an edited queued goal and keeps its waiting time', () => {
-    const bridge = fakeBridge(sessionList({ queueText: '/GOAL first wording' }))
-    let clock = T0 + 1_000
-    const source = createOverviewSource(bridge, { now: () => clock })
-    expect(source.getSnapshot().queued[0]?.objective).toBe('first wording')
-
-    clock = T0 + 40_000
-    bridge.update(sessionList({ queueText: '/GOAL revised wording' }))
-    const queued = source.getSnapshot().queued[0]
-    expect(queued?.objective).toBe('revised wording')
-    // The host replaces the message in place, so the identity and its wait survive.
-    expect(queued?.id).toBe('m1')
-    expect(queued?.firstSeenAt).toBe(T0 + 1_000)
-    source.dispose()
-  })
-
-  it('drops a queued goal whose edit removes the marker', () => {
-    const bridge = fakeBridge(sessionList({ queueText: '/GOAL queued one' }))
-    const source = createOverviewSource(bridge, { now: () => T0 })
-    expect(source.getSnapshot().queuedCount).toBe(1)
-    bridge.update(sessionList({ queueText: 'ordinary message now' }))
-    expect(source.getSnapshot().queuedCount).toBe(0)
-    source.dispose()
-  })
-
-  it('adopts an edited message that starts with the marker', () => {
-    const bridge = fakeBridge(sessionList({ queueText: 'ordinary message' }))
-    let clock = T0 + 1_000
-    const source = createOverviewSource(bridge, { now: () => clock })
-    expect(source.getSnapshot().queuedCount).toBe(0)
-    clock = T0 + 9_000
-    bridge.update(sessionList({ queueText: '/goal now a goal' }))
-    expect(source.getSnapshot().queued[0]).toMatchObject({
-      objective: 'now a goal',
-      firstSeenAt: T0 + 9_000,
-    })
-    source.dispose()
-  })
-
-  it('reflects an edited goal objective without restarting its timer', () => {
-    const bridge = fakeBridge(sessionList({ queueText: null, objective: 'Ship it' }))
+  it('moves a completed goal into the archive', async () => {
+    const bridge = fakeBridge(sessionList())
+    const transport = fakeTransport()
     let clock = T0 + 5_000
-    const source = createOverviewSource(bridge, { now: () => clock })
+    const source = createOverviewSource(bridge, { now: () => clock, transport, flushDelayMs: 0 })
+    await settle()
+    clock = T0 + 90_000
+    bridge.update(sessionList({ phase: 'complete', updatedAt: T0 + 60_000 }))
+    await settle()
+    const board = source.getSnapshot()
+    expect(board.runningCount).toBe(0)
+    expect(board.completedCount).toBe(1)
+    expect(board.completed[0]?.runMs).toBe(60_000)
+    expect(transport.values()[0]?.phase).toBe('complete')
+    source.dispose()
+  })
+
+  it('deletes one completed record with a tombstone', async () => {
+    const transport = fakeTransport([archived()])
+    const source = createOverviewSource(fakeBridge(sessionList({ phase: null })), { now: () => T0, transport, flushDelayMs: 0 })
+    await settle()
+    expect(source.getSnapshot().completedCount).toBe(1)
+    source.deleteArchived(archived().key)
+    expect(source.getSnapshot().completedCount).toBe(0)
+    await settle()
+    expect(transport.values()[0]?.deletedAt).toBeDefined()
+    // A reload keeps it hidden.
+    const reloaded = createOverviewSource(fakeBridge(sessionList({ phase: null })), { now: () => T0, transport, flushDelayMs: 0 })
+    await settle()
+    expect(reloaded.getSnapshot().completedCount).toBe(0)
+    source.dispose()
+    reloaded.dispose()
+  })
+
+  it('clears every visible completed record', async () => {
+    const first = archived()
+    const second = archived({ key: archiveKeyOf('s1', 'done-2'), goalId: 'done-2', updatedAt: T0 - 20_000 })
+    const transport = fakeTransport([first, second])
+    const source = createOverviewSource(fakeBridge(sessionList({ phase: null })), { now: () => T0, transport, flushDelayMs: 0 })
+    await settle()
+    expect(source.getSnapshot().completedCount).toBe(2)
+    source.clearCompleted()
+    expect(source.getSnapshot().completedCount).toBe(0)
+    await settle()
+    expect(transport.values().every(entry => entry.deletedAt !== undefined)).toBe(true)
+    source.dispose()
+  })
+
+  it('reflects an edited goal objective without restarting its timer', async () => {
+    const bridge = fakeBridge(sessionList())
+    let clock = T0 + 5_000
+    const source = createOverviewSource(bridge, { now: () => clock, transport: fakeTransport(), flushDelayMs: 0 })
+    await settle()
     expect(source.getSnapshot().running[0]?.objective).toBe('Ship it')
 
     clock = T0 + 20_000
-    bridge.update(sessionList({ queueText: null, objective: 'Ship it carefully', updatedAt: T0 + 15_000 }))
+    bridge.update(sessionList({ objective: 'Ship it carefully', updatedAt: T0 + 15_000 }))
+    await settle()
     const running = source.getSnapshot().running[0]
     expect(running?.objective).toBe('Ship it carefully')
-    // An edit keeps the same goal identity and phase, so the run keeps its start.
     expect(running?.timer.startedAt).toBe(T0)
     expect(liveElapsed(running!.timer, T0 + 20_000)).toBe(20_000)
     source.dispose()
   })
 
-  it('forgets the first-seen time of a queue entry that leaves the queue', () => {
-    const bridge = fakeBridge(sessionList({ queueText: '/GOAL queued one' }))
-    let clock = T0 + 1_000
-    const source = createOverviewSource(bridge, { now: () => clock })
-    clock = T0 + 10_000
-    bridge.update(sessionList({ queueText: null }))
-    expect(source.getSnapshot().queuedCount).toBe(0)
-    clock = T0 + 20_000
-    bridge.update(sessionList({ queueText: '/GOAL queued one' }))
-    expect(source.getSnapshot().queued[0]?.firstSeenAt).toBe(T0 + 20_000)
+  it('does not re-upload an unchanged goal', async () => {
+    const transport = fakeTransport([archived({ phase: 'complete', goalId: 'g1', key: archiveKeyOf('s1', 'g1'), objective: 'Ship it', updatedAt: T0, roundsStarted: 2 })])
+    const source = createOverviewSource(
+      fakeBridge(sessionList({ phase: 'complete', objective: 'Ship it', updatedAt: T0 })),
+      { now: () => T0, transport, flushDelayMs: 0 },
+    )
+    await settle()
+    expect(transport.writes).toHaveLength(0)
     source.dispose()
   })
 
-  it('stops observing after disposal', () => {
-    const bridge = fakeBridge(sessionList({ queueText: '/GOAL queued one' }))
-    const source = createOverviewSource(bridge, { now: () => T0 })
+  it('stops observing after disposal', async () => {
+    const bridge = fakeBridge(sessionList())
+    const source = createOverviewSource(bridge, { now: () => T0, transport: fakeTransport(), flushDelayMs: 0 })
+    await settle()
     expect(bridge.listenerCount()).toBe(1)
     source.dispose()
     expect(bridge.listenerCount()).toBe(0)
