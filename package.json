@@ -5,6 +5,14 @@
   "type": "module",
   "description": "Floating goals overview for DeepSeek Harness Web: current profile and live goal timers",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/icehomura/dsh-goals-overview.git"
+  },
+  "homepage": "https://github.com/icehomura/dsh-goals-overview#readme",
+  "bugs": {
+    "url": "https://github.com/icehomura/dsh-goals-overview/issues"
+  },
   "main": "lib/index.js",
   "exports": {
     ".": {
