@@ -36,8 +36,8 @@ describe('buildBoard', () => {
       profile,
       goals,
       queued: [
-        { id: 'q1', objective: 'one', lane: 'next-turn', sessionId: 's1', sessionTitle: 'S1' },
-        { id: 'q2', objective: 'two', lane: 'next-turn', sessionId: 's1', sessionTitle: 'S1' },
+        { id: 'q1', objective: 'one', lane: 'next-turn', sessionId: 's1', sessionTitle: 'S1', attachments: { images: 0, files: 0, fileNames: [] } },
+        { id: 'q2', objective: 'two', lane: 'next-turn', sessionId: 's1', sessionTitle: 'S1', attachments: { images: 1, files: 2, fileNames: ['a.png', 'b.pdf'] } },
       ],
       tracker,
       at: T0 + 20_000,
@@ -67,7 +67,7 @@ describe('buildBoard', () => {
     const board = buildBoard({
       profile,
       goals,
-      queued: [{ id: 'q1', objective: 'one', lane: 'next-step', sessionId: 's1', sessionTitle: 'S1' }],
+      queued: [{ id: 'q1', objective: 'one', lane: 'next-step', sessionId: 's1', sessionTitle: 'S1', attachments: { images: 0, files: 0, fileNames: [] } }],
       tracker,
       at: T0,
       queueFirstSeen: new Map([[`s1\u0000q1`, T0]]),

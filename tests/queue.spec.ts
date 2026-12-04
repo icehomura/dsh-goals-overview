@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   goalObjectiveOf,
   isGoalQueueText,
+  queueContentOf,
   queueTextOf,
   queuedGoalsOf,
 } from '../src/core/queue.ts'
@@ -57,6 +58,28 @@ describe('queueTextOf', () => {
   })
 })
 
+describe('queueContentOf', () => {
+  it('reads text, image count, file count, and file names', () => {
+    const content = queueContentOf([
+      { type: 'text', text: '/goal review' },
+      { type: 'image', attachment: { id: 'img-1' } },
+      { type: 'image', attachment: { id: 'img-2' } },
+      { type: 'file', attachment: { name: 'spec.pdf', bytes: 12 } },
+      { type: 'file', attachment: { bytes: 3 } },
+      { type: 'text', text: 'and the diff' },
+    ])
+    expect(content.text).toBe('/goal review\nand the diff')
+    expect(content.images).toBe(2)
+    expect(content.files).toBe(2)
+    expect(content.fileNames).toEqual(['spec.pdf'])
+  })
+
+  it('defaults to an empty summary for malformed content', () => {
+    expect(queueContentOf(null)).toEqual({ text: null, images: 0, files: 0, fileNames: [] })
+    expect(queueContentOf([{ type: 'text' }])).toEqual({ text: null, images: 0, files: 0, fileNames: [] })
+  })
+})
+
 describe('queuedGoalsOf', () => {
   const inbox = {
     'next-turn': [
@@ -77,6 +100,20 @@ describe('queuedGoalsOf', () => {
       ['m4', 'refactor the timer', 'next-step'],
     ])
     expect(queued.every(item => item.sessionId === 's1' && item.sessionTitle === 'Session one')).toBe(true)
+  })
+
+  it('carries the queue attachments of a goal request', () => {
+    const queued = queuedGoalsOf('s1', 'Session one', {
+      'next-turn': [{
+        id: 'm9',
+        content: [
+          { type: 'text', text: '/GOAL use these files' },
+          { type: 'image', attachment: { id: 'img-1' } },
+          { type: 'file', attachment: { name: 'report.pdf', bytes: 10 } },
+        ],
+      }],
+    })
+    expect(queued[0]?.attachments).toEqual({ images: 1, files: 1, fileNames: ['report.pdf'] })
   })
 
   it('derives a stable fallback identity for rows without one', () => {

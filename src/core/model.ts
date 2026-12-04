@@ -57,8 +57,20 @@ export interface QueuedGoal {
   readonly sessionId: string
   /** Human-facing session label. */
   readonly sessionTitle: string
+  /** Attachments carried by the queued message. */
+  readonly attachments: QueueAttachments
   /** Epoch milliseconds this browser first observed the entry, absent until then. */
   readonly firstSeenAt?: number
+}
+
+/** Attachment summary of one queued message. */
+export interface QueueAttachments {
+  /** Number of image blocks. */
+  readonly images: number
+  /** Number of file blocks. */
+  readonly files: number
+  /** Names of the attached files in block order. */
+  readonly fileNames: readonly string[]
 }
 
 /** Classify a reported profile name. */

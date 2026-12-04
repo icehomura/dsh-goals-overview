@@ -40,18 +40,53 @@ export function goalObjectiveOf(text: string): string | null {
   return trimmed.slice(GOAL_QUEUE_MARKER.length).trim()
 }
 
+/** Everything one queued message carries that the overview can display. */
+export interface QueueContent {
+  /** Joined text blocks, or `null` when the message carries no text. */
+  readonly text: string | null
+  /** Number of image blocks. */
+  readonly images: number
+  /** Number of file blocks. */
+  readonly files: number
+  /** Names of the attached files in block order. */
+  readonly fileNames: readonly string[]
+}
+
+/** Read one queued message's text and attachments from its wire content blocks. */
+export function queueContentOf(content: unknown): QueueContent {
+  if (!Array.isArray(content)) return { text: null, images: 0, files: 0, fileNames: [] }
+  const parts: string[] = []
+  const fileNames: string[] = []
+  let images = 0
+  let files = 0
+  for (const block of content) {
+    if (!isRecord(block)) continue
+    if (block.type === 'text' && typeof block.text === 'string') {
+      parts.push(block.text)
+      continue
+    }
+    if (block.type === 'image') {
+      images += 1
+      continue
+    }
+    if (block.type === 'file') {
+      files += 1
+      const attachment = isRecord(block.attachment) ? block.attachment : null
+      if (attachment !== null && typeof attachment.name === 'string' && attachment.name !== '') {
+        fileNames.push(attachment.name)
+      }
+    }
+  }
+  return { text: parts.length === 0 ? null : parts.join('\n'), images, files, fileNames }
+}
+
 /**
  * Read the text of one queued message from its wire content blocks.
  * @param content - projected `content` array of the message.
  * @returns the joined text blocks, or `null` when the message carries no text.
  */
 export function queueTextOf(content: unknown): string | null {
-  if (!Array.isArray(content)) return null
-  const parts: string[] = []
-  for (const block of content) {
-    if (isRecord(block) && block.type === 'text' && typeof block.text === 'string') parts.push(block.text)
-  }
-  return parts.length === 0 ? null : parts.join('\n')
+  return queueContentOf(content).text
 }
 
 /**
@@ -74,14 +109,21 @@ export function queuedGoalsOf(
     if (!Array.isArray(rows)) continue
     for (const [index, row] of rows.entries()) {
       if (!isRecord(row)) continue
-      const text = queueTextOf(row.content)
-      if (text === null) continue
-      const objective = goalObjectiveOf(text)
+      const content = queueContentOf(row.content)
+      if (content.text === null) continue
+      const objective = goalObjectiveOf(content.text)
       if (objective === null) continue
       const id = typeof row.id === 'string' && row.id !== '' ? row.id : `${lane}:${index}`
       if (seen.has(id)) continue
       seen.add(id)
-      found.push({ id, objective, lane, sessionId, sessionTitle })
+      found.push({
+        id,
+        objective,
+        lane,
+        sessionId,
+        sessionTitle,
+        attachments: { images: content.images, files: content.files, fileNames: content.fileNames },
+      })
     }
   }
   return found
