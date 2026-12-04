@@ -1,5 +1,6 @@
 /**
- * Load the plugin inside a real DSH Web instance and capture the floating ball.
+ * Check the plugin inside a running DSH Web instance: the overlay mounts, the
+ * archive route answers, and the card renders. Captures the README screenshots.
  * Usage: node scripts/verify-live.mjs <url>
  */
 import { chromium } from 'playwright-core'
@@ -15,23 +16,20 @@ try {
   page.on('pageerror', error => errors.push(error.message))
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()) })
   await page.goto(url, { waitUntil: 'domcontentloaded' })
-  await page.waitForTimeout(8_000)
-  console.log('final url:', page.url())
-  console.log('title:', await page.title())
-  const host = page.locator('[data-dsh-goals-overview]')
-  console.log('overlay hosts:', await host.count())
-  const text = await page.evaluate(() => {
-    const element = document.querySelector('[data-dsh-goals-overview]')
-    return element?.shadowRoot?.textContent?.replace(/\s+/g, ' ').trim().slice(0, 400) ?? 'no shadow content'
+  await page.waitForTimeout(7_000)
+  console.log('overlay hosts:', await page.locator('[data-dsh-goals-overview]').count())
+  const archive = await page.evaluate(async () => {
+    const response = await fetch('/dsh-goals-overview/archive', { headers: { accept: 'application/json' } })
+    const body = await response.json().catch(() => null)
+    return { status: response.status, entries: Array.isArray(body?.entries) ? body.entries.length : null }
   })
-  console.log('shadow text:', text)
-  console.log('injected profile global:', JSON.stringify(await page.evaluate(() => globalThis.__DSH_GOALS_OVERVIEW__ ?? null)))
-  await page.screenshot({ path: 'docs/screenshot-live.png' })
+  console.log('archive route:', JSON.stringify(archive))
+  await page.screenshot({ path: 'docs/screenshot-capsule.png' })
   const pill = page.getByRole('button', { name: /展开目标概览|Open goals overview/ })
   if (await pill.count()) {
     await pill.first().click()
-    await page.waitForTimeout(1_200)
-    await page.screenshot({ path: 'docs/screenshot-live-expanded.png' })
+    await page.waitForTimeout(1_000)
+    await page.screenshot({ path: 'docs/screenshot-card.png', clip: { x: 962, y: 316, width: 404, height: 584 } })
   } else {
     console.log('pill not found')
   }
