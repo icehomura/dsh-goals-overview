@@ -25,7 +25,7 @@ export function GoalRow({ item, now, messages }: {
           {objective === '' ? '…' : objective}
         </div>
         <div className="dgo-rowMeta">
-          <span className="dgo-session" title={item.sessionTitle}>{item.sessionTitle}</span>
+          <span className="dgo-project" title={item.project}>{item.project}</span>
           <span className="dgo-sep" aria-hidden="true">·</span>
           <span className="dgo-rounds">{messages.rounds(item.rounds)}</span>
           {item.blockedReason !== undefined && (
@@ -95,7 +95,7 @@ export function ArchivedRow({ item, messages, onDelete }: {
           {objective === '' ? '…' : objective}
         </div>
         <div className="dgo-rowMeta">
-          <span className="dgo-session" title={item.sessionTitle}>{item.sessionTitle}</span>
+          <span className="dgo-project" title={item.project}>{item.project}</span>
           <span className="dgo-sep" aria-hidden="true">·</span>
           <span>{formatDuration(item.runMs)}</span>
           <span className="dgo-sep" aria-hidden="true">·</span>

@@ -343,7 +343,7 @@ h1, h2, h3, p { margin: 0; }
   min-width: 0;
 }
 
-.dgo-session {
+.dgo-project {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
