@@ -138,12 +138,12 @@ export function FloatingBall({
               <div className="dgo-statLabel">{messages.running}</div>
             </div>
             <div className="dgo-stat">
-              <div className="dgo-statValue" data-tone="blocked">{board.blockedCount}</div>
-              <div className="dgo-statLabel">{messages.blocked}</div>
-            </div>
-            <div className="dgo-stat">
               <div className="dgo-statValue" data-tone="completed">{board.completedCount}</div>
               <div className="dgo-statLabel">{messages.completed}</div>
+            </div>
+            <div className="dgo-stat">
+              <div className="dgo-statValue" data-tone="blocked">{board.blockedCount}</div>
+              <div className="dgo-statLabel">{messages.blocked}</div>
             </div>
           </div>
 
@@ -152,13 +152,6 @@ export function FloatingBall({
             {board.runningCount > 0 && (
               <Section title={messages.running} count={board.runningCount}>
                 {board.running.map(item => (
-                  <GoalRow key={item.key} item={item} now={now} messages={messages} />
-                ))}
-              </Section>
-            )}
-            {board.blockedCount > 0 && (
-              <Section title={messages.blocked} count={board.blockedCount}>
-                {board.blocked.map(item => (
                   <GoalRow key={item.key} item={item} now={now} messages={messages} />
                 ))}
               </Section>
@@ -185,6 +178,13 @@ export function FloatingBall({
                 </Section>
               )
               : !empty && <div className="dgo-empty">{messages.completedEmpty}</div>}
+            {board.blockedCount > 0 && (
+              <Section title={messages.blocked} count={board.blockedCount}>
+                {board.blocked.map(item => (
+                  <GoalRow key={item.key} item={item} now={now} messages={messages} />
+                ))}
+              </Section>
+            )}
           </div>
 
           <footer className="dgo-foot">
