@@ -172,7 +172,13 @@ h1, h2, h3, p { margin: 0; }
   gap: 10px;
   padding: 12px 14px 8px;
   flex: none;
+  cursor: grab;
+  touch-action: none;
 }
+
+.dgo-head:active { cursor: grabbing; }
+
+.dgo-head .dgo-collapse { cursor: pointer; }
 
 .dgo-headText { flex: 1; min-width: 0; }
 
@@ -403,18 +409,8 @@ h1, h2, h3, p { margin: 0; }
   padding-top: 1px;
 }
 
-/* Completed rows keep their time at the top-left, with the actions stacked under it. */
-.dgo-lead {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  width: 78px;
-  padding-top: 1px;
-}
-
-.dgo-lead .dgo-actions {
+/* Completed rows keep the time column on the right, with the actions beneath it. */
+.dgo-rowSide .dgo-actions {
   margin-left: 0;
   margin-top: 2px;
 }

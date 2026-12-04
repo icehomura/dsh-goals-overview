@@ -127,8 +127,16 @@ export function FloatingBall({
     return () => { document.removeEventListener('keydown', onKeyDown) }
   }, [expanded, onExpandedChange])
 
-  const onPointerDown = (event: ReactPointerEvent<HTMLButtonElement>): void => {
-    if (expanded || event.button !== 0) return
+  /**
+   * Begin a drag from the capsule, or from the card header when expanded.
+   * A header drag skips its own controls so the close button stays a button.
+   */
+  const onPointerDown = (
+    event: ReactPointerEvent<HTMLElement>,
+    options: { readonly skipControls: boolean },
+  ): void => {
+    if (event.button !== 0) return
+    if (options.skipControls && (event.target as Element | null)?.closest?.('button, a') != null) return
     event.currentTarget.setPointerCapture(event.pointerId)
     drag.current = {
       pointerId: event.pointerId,
@@ -140,7 +148,7 @@ export function FloatingBall({
     suppressClick.current = false
   }
 
-  const onPointerMove = (event: ReactPointerEvent<HTMLButtonElement>): void => {
+  const onPointerMove = (event: ReactPointerEvent<HTMLElement>): void => {
     const current = drag.current
     if (current === null || current.pointerId !== event.pointerId) return
     const dx = event.clientX - current.startX
@@ -151,10 +159,10 @@ export function FloatingBall({
     setInset(clampInset({
       right: current.start.right - dx,
       bottom: current.start.bottom - dy,
-    }, viewportOf(), false))
+    }, viewportOf(), expanded))
   }
 
-  const onPointerUp = (event: ReactPointerEvent<HTMLButtonElement>): void => {
+  const onPointerUp = (event: ReactPointerEvent<HTMLElement>): void => {
     const current = drag.current
     if (current === null || current.pointerId !== event.pointerId) return
     drag.current = null
@@ -189,7 +197,7 @@ export function FloatingBall({
             }
             onExpandedChange(true)
           }}
-          onPointerDown={onPointerDown}
+          onPointerDown={event => { onPointerDown(event, { skipControls: false }) }}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
@@ -208,7 +216,13 @@ export function FloatingBall({
           aria-label={messages.title}
           inert={!expanded}
         >
-          <header className="dgo-head">
+          <header
+            className="dgo-head"
+            onPointerDown={event => { onPointerDown(event, { skipControls: true }) }}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onPointerCancel={onPointerUp}
+          >
             <StatusGlyph state={status} />
             <div className="dgo-headText">
               <div className="dgo-profileRow">
