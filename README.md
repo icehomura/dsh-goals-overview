@@ -97,6 +97,22 @@ dsh plugin --profile web add "file:/绝对路径/dsh-goals-overview/release/dsh-
 | 文件名 | file 块的 `attachment.name` | 悬停提示 |
 | 等待时长 | 页面首次观察到该条目 | 行右侧计时 |
 
+## 用户修改目标时
+
+改动能实时读到，因为插件每次都重算 inbox / goal 投影，而不是缓存一份文本：
+
+| 用户操作 | 读到的结果 |
+|---|---|
+| 在输入框队列里内联编辑 `/goal` 文本 | 行内 objective 立即更新；消息 id 不变，等待时长继续累计；编辑后不再以 `/goal` 开头就从列表消失 |
+| 把普通排队消息改成 `/goal ...` | 立即出现在“排队中”，等待时长从这次观测开始 |
+| 编辑时删掉附件 | 只保留文本（DSH 的队列编辑只接受文本块），图片/文件计数随之归零 |
+| `/goal edit <objective>` 修改正在运行的目标 | 运行中行的 objective 更新，goal id 与 phase 不变，计时不重置（仍是同一轮运行） |
+| `/goal clear` 或新建目标替换 | 旧目标从投影消失，计时停止并从卡片移除 |
+
+链路：队列编辑走 `updateQueue(edit)` → host `agent.inbox.replace(itemId, …)`（同 id）
+→ `agent/inbox/spliced` → `inbox` 投影更新 → control 帧 → 客户端投影存储 →
+`ctx.sessions.list` 通知 → 插件重算看板。
+
 ## 数据来源
 
 - 全部来自客户端已有的投影，不额外开连接：`ctx.sessions.list` 的 `SessionListState`
