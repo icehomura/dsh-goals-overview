@@ -403,6 +403,22 @@ h1, h2, h3, p { margin: 0; }
   padding-top: 1px;
 }
 
+/* Completed rows keep their time at the top-left, with the actions stacked under it. */
+.dgo-lead {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 78px;
+  padding-top: 1px;
+}
+
+.dgo-lead .dgo-actions {
+  margin-left: 0;
+  margin-top: 2px;
+}
+
 .dgo-timer {
   flex: none;
   color: var(--dgo-fg-2);

@@ -100,7 +100,46 @@ export function ArchivedRow({ item, messages, onDelete, onOpenSession }: {
 
   return (
     <li className="dgo-row">
-      <span className="dgo-dot" data-phase="complete" aria-hidden="true" />
+      <div className="dgo-lead">
+        <span className="dgo-timer" data-tone="completed" title={messages.completedTotal}>
+          {formatDuration(Math.max(item.totalMs, item.runMs))}
+        </span>
+        <span className="dgo-sideDate">{formatTimestamp(item.updatedAt)}</span>
+        <div className="dgo-actions">
+          <button
+            type="button"
+            className="dgo-iconButton"
+            data-copied={copied}
+            title={copied ? messages.copied : messages.copy}
+            aria-label={copied ? messages.copied : messages.copy}
+            onClick={() => { void copy() }}
+          >
+            {copied
+              ? (
+                <svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true">
+                  <path d="M2.5 7.5l3 3 6-6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              )
+              : (
+                <svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true">
+                  <rect x="4.5" y="4.5" width="7" height="7" rx="1.4" fill="none" stroke="currentColor" strokeWidth="1.3" />
+                  <path d="M9.5 4.5V3.6A1.1 1.1 0 008.4 2.5H3.6A1.1 1.1 0 002.5 3.6v4.8A1.1 1.1 0 003.6 9.5h.9" fill="none" stroke="currentColor" strokeWidth="1.3" />
+                </svg>
+              )}
+          </button>
+          <button
+            type="button"
+            className="dgo-iconButton"
+            title={messages.delete}
+            aria-label={messages.delete}
+            onClick={() => { onDelete(item.key) }}
+          >
+            <svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true">
+              <path d="M3 4h8M5.2 4V2.8h3.6V4M4.2 4l.5 7.2h4.6l.5-7.2" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        </div>
+      </div>
       <div className="dgo-rowBody">
         <button
           type="button"
@@ -116,46 +155,6 @@ export function ArchivedRow({ item, messages, onDelete, onOpenSession }: {
         <div className="dgo-rowMeta">
           <span className="dgo-project" title={item.project}>{item.project}</span>
         </div>
-      </div>
-      <div className="dgo-rowSide">
-        <span className="dgo-timer" data-tone="completed" title={messages.completedTotal}>
-          {formatDuration(Math.max(item.totalMs, item.runMs))}
-        </span>
-        <span className="dgo-sideDate">{formatTimestamp(item.updatedAt)}</span>
-      </div>
-      <div className="dgo-actions">
-        <button
-          type="button"
-          className="dgo-iconButton"
-          data-copied={copied}
-          title={copied ? messages.copied : messages.copy}
-          aria-label={copied ? messages.copied : messages.copy}
-          onClick={() => { void copy() }}
-        >
-          {copied
-            ? (
-              <svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true">
-                <path d="M2.5 7.5l3 3 6-6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            )
-            : (
-              <svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true">
-                <rect x="4.5" y="4.5" width="7" height="7" rx="1.4" fill="none" stroke="currentColor" strokeWidth="1.3" />
-                <path d="M9.5 4.5V3.6A1.1 1.1 0 008.4 2.5H3.6A1.1 1.1 0 002.5 3.6v4.8A1.1 1.1 0 003.6 9.5h.9" fill="none" stroke="currentColor" strokeWidth="1.3" />
-              </svg>
-            )}
-        </button>
-        <button
-          type="button"
-          className="dgo-iconButton"
-          title={messages.delete}
-          aria-label={messages.delete}
-          onClick={() => { onDelete(item.key) }}
-        >
-          <svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true">
-            <path d="M3 4h8M5.2 4V2.8h3.6V4M4.2 4l.5 7.2h4.6l.5-7.2" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
       </div>
     </li>
   )
