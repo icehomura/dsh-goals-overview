@@ -28,6 +28,7 @@ export interface Messages {
   /** Round counter label. */
   readonly rounds: (rounds: string) => string
   /** Row actions. */
+  readonly openSession: string
   readonly copy: string
   readonly copied: string
   readonly delete: string
@@ -52,6 +53,7 @@ const zh: Messages = {
   blockedCount: count => `${count} 个目标已阻塞`,
   completedCount: count => `${count} 个已完成目标`,
   rounds: rounds => `第 ${rounds} 轮`,
+  openSession: '在会话中打开',
   copy: '复制目标原文',
   copied: '已复制',
   delete: '删除这条记录',
@@ -74,6 +76,7 @@ const en: Messages = {
   blockedCount: count => `${count} ${count === 1 ? 'goal' : 'goals'} blocked`,
   completedCount: count => `${count} completed ${count === 1 ? 'goal' : 'goals'}`,
   rounds: rounds => `round ${rounds}`,
+  openSession: 'Open in session',
   copy: 'Copy objective',
   copied: 'Copied',
   delete: 'Delete this record',

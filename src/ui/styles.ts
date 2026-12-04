@@ -30,6 +30,7 @@ h1, h2, h3, p { margin: 0; }
   right: 20px;
   bottom: 20px;
   z-index: 2147483000;
+  pointer-events: auto;
   font: var(--dgo-font);
   color: var(--dgo-fg);
   -webkit-font-smoothing: antialiased;
@@ -77,10 +78,15 @@ h1, h2, h3, p { margin: 0; }
   color: inherit;
   font: inherit;
   text-align: left;
-  cursor: pointer;
+  cursor: grab;
   opacity: 1;
+  touch-action: none;
   transition: opacity 0.16s ease;
 }
+
+.dgo-pill:active { cursor: grabbing; }
+
+.dgo-ball[data-open='true'] .dgo-pill { cursor: pointer; }
 
 .dgo-ball[data-open='true'] .dgo-pill {
   opacity: 0;
@@ -332,6 +338,30 @@ h1, h2, h3, p { margin: 0; }
 
 .dgo-objective[data-empty='true'] { color: var(--dgo-fg-3); font-style: italic; }
 .dgo-objective[data-done='true'] { color: var(--dgo-fg-2); }
+
+.dgo-goalLink {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dgo-goalLink:hover .dgo-goalText,
+.dgo-goalLink:hover {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--dgo-fg-3) 55%, transparent);
+  text-underline-offset: 2px;
+}
+
+.dgo-goalLink:focus-visible {
+  outline: 2px solid var(--dgo-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
 
 .dgo-rowMeta {
   display: flex;

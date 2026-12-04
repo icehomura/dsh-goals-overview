@@ -22,6 +22,8 @@ export interface OverviewAppProps {
   readonly onDeleteArchived?: (key: string) => void
   /** Delete every visible completed record. */
   readonly onClearCompleted?: () => void
+  /** Reveal the session that owns a goal. */
+  readonly onOpenSession?: (sessionId: string) => void
 }
 
 /** Browser locale, without assuming a DOM exists. */
@@ -36,7 +38,7 @@ function detectLocale(): string {
  * @returns the floating ball.
  */
 export function OverviewApp({
-  source, locale, defaultExpanded = false, onDeleteArchived, onClearCompleted,
+  source, locale, defaultExpanded = false, onDeleteArchived, onClearCompleted, onOpenSession,
 }: OverviewAppProps): JSX.Element {
   const board = useSyncExternalStore(source.subscribe, source.getSnapshot, source.getSnapshot)
   const messages = useMemo(() => messagesFor(locale ?? detectLocale()), [locale])
@@ -51,6 +53,7 @@ export function OverviewApp({
       onExpandedChange={setExpanded}
       onDeleteArchived={onDeleteArchived ?? (() => {})}
       onClearCompleted={onClearCompleted ?? (() => {})}
+      onOpenSession={onOpenSession ?? (() => {})}
     />
   )
 }

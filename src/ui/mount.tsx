@@ -20,6 +20,8 @@ export interface MountOverviewOptions {
   readonly onDeleteArchived?: (key: string) => void
   /** Delete every visible completed record. */
   readonly onClearCompleted?: () => void
+  /** Reveal the session that owns a goal. */
+  readonly onOpenSession?: (sessionId: string) => void
 }
 
 /**
@@ -39,6 +41,7 @@ export function mountOverview(source: OverviewSource, options: MountOverviewOpti
       defaultExpanded={options.defaultExpanded ?? false}
       onDeleteArchived={options.onDeleteArchived}
       onClearCompleted={options.onClearCompleted}
+      onOpenSession={options.onOpenSession}
     />,
   )
   let mounted = true

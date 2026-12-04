@@ -11,19 +11,27 @@ import { liveElapsed } from '../core/timer.ts'
 import type { Messages } from './messages.ts'
 
 /** One running or blocked goal row. */
-export function GoalRow({ item, now, messages }: {
+export function GoalRow({ item, now, messages, onOpenSession }: {
   readonly item: GoalItem
   readonly now: number
   readonly messages: Messages
+  readonly onOpenSession: (sessionId: string) => void
 }): JSX.Element {
   const objective = item.objective.trim()
   return (
     <li className="dgo-row">
       <span className="dgo-dot" data-phase={item.phase} aria-hidden="true" />
       <div className="dgo-rowBody">
-        <div className="dgo-objective" data-empty={objective === ''} title={objective}>
+        <button
+          type="button"
+          className="dgo-objective dgo-goalLink"
+          data-empty={objective === ''}
+          title={objective}
+          aria-label={`${messages.openSession}: ${objective}`}
+          onClick={() => { onOpenSession(item.sessionId) }}
+        >
           {objective === '' ? '…' : objective}
-        </div>
+        </button>
         <div className="dgo-rowMeta">
           <span className="dgo-project" title={item.project}>{item.project}</span>
           <span className="dgo-sep" aria-hidden="true">·</span>
@@ -67,10 +75,11 @@ async function copyText(text: string): Promise<boolean> {
 }
 
 /** One persisted completed goal row. */
-export function ArchivedRow({ item, messages, onDelete }: {
+export function ArchivedRow({ item, messages, onDelete, onOpenSession }: {
   readonly item: ArchivedGoal
   readonly messages: Messages
   readonly onDelete: (key: string) => void
+  readonly onOpenSession: (sessionId: string) => void
 }): JSX.Element {
   const [copied, setCopied] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -91,9 +100,17 @@ export function ArchivedRow({ item, messages, onDelete }: {
     <li className="dgo-row">
       <span className="dgo-dot" data-phase="complete" aria-hidden="true" />
       <div className="dgo-rowBody">
-        <div className="dgo-objective" data-empty={objective === ''} data-done="true" title={objective}>
+        <button
+          type="button"
+          className="dgo-objective dgo-goalLink"
+          data-empty={objective === ''}
+          data-done="true"
+          title={objective}
+          aria-label={`${messages.openSession}: ${objective}`}
+          onClick={() => { onOpenSession(item.sessionId) }}
+        >
           {objective === '' ? '…' : objective}
-        </div>
+        </button>
         <div className="dgo-rowMeta">
           <span className="dgo-project" title={item.project}>{item.project}</span>
           <span className="dgo-sep" aria-hidden="true">·</span>

@@ -9,8 +9,8 @@ import { createOverviewSource, type SessionsBridge, type WorkspaceListBridge } f
 /** Plugin name used by the DSH loader. */
 export const name = 'goals-overview'
 
-/** The session model and the workspace archive set. */
-export const inject = ['sessions', 'workspaces'] as const
+/** Session model, workspace archive set, and session navigation. */
+export const inject = ['sessions', 'workspaces', 'uiWorkspace'] as const
 
 /** Minimum client Context face this plugin consumes. */
 export interface ClientContext {
@@ -18,6 +18,8 @@ export interface ClientContext {
   readonly sessions: SessionsBridge
   /** Workspace model published by `@deepseek-ai/dsh-api-workspace-controller/client`. */
   readonly workspaces?: { readonly list: WorkspaceListBridge }
+  /** Session navigation published by `@deepseek-ai/dsh-client-ui-workspace/client`. */
+  readonly uiWorkspace?: { openSession(target: string): void }
   /** Cordis effect registration; its callback returns the teardown. */
   effect?(execute: () => () => void, label?: string): unknown
 }
@@ -33,6 +35,8 @@ export function apply(ctx: ClientContext): void {
   const unmount = mountOverview(source, {
     onDeleteArchived: key => { source.deleteArchived(key) },
     onClearCompleted: () => { source.clearCompleted() },
+    // Goals are one-to-one with sessions, so the session id is the whole link.
+    onOpenSession: sessionId => { ctx.uiWorkspace?.openSession(sessionId) },
   })
   let released = false
   const dispose = (): void => {

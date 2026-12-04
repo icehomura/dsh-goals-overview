@@ -4,11 +4,40 @@
  * lists running, blocked, and persisted completed goals.
  */
 
-import { useEffect, useId, useRef, type JSX, type ReactNode } from 'react'
+import {
+  useEffect, useId, useRef, useState,
+  type JSX, type PointerEvent as ReactPointerEvent, type ReactNode,
+} from 'react'
 import type { BoardState } from '../core/board.ts'
 import { ArchivedRow, GoalRow } from './GoalRows.tsx'
+import {
+  clampInset,
+  readStoredInset,
+  storeInset,
+  type OverlayInset,
+} from './inset.ts'
 import type { Messages } from './messages.ts'
 import { StatusGlyph, type StatusState } from './StatusGlyph.tsx'
+
+/** Movement in pixels that turns a press into a drag instead of a click. */
+const DRAG_THRESHOLD = 4
+
+/** Current viewport, safe when no DOM exists. */
+function viewportOf(): { width: number; height: number } {
+  return {
+    width: typeof window === 'undefined' ? 0 : window.innerWidth,
+    height: typeof window === 'undefined' ? 0 : window.innerHeight,
+  }
+}
+
+/** Browser storage, or undefined when it is unavailable. */
+function storageOf(): Storage | undefined {
+  try {
+    return typeof window === 'undefined' ? undefined : window.localStorage
+  } catch {
+    return undefined
+  }
+}
 
 /** Props of the floating ball. */
 export interface FloatingBallProps {
@@ -26,6 +55,8 @@ export interface FloatingBallProps {
   readonly onDeleteArchived: (key: string) => void
   /** Delete every visible completed record. */
   readonly onClearCompleted: () => void
+  /** Reveal the session that owns a goal. */
+  readonly onOpenSession: (sessionId: string) => void
 }
 
 /** One titled list section with an optional trailing action. */
@@ -53,10 +84,13 @@ function Section({ title, count, action, children }: {
  * @returns the capsule or its expanded card.
  */
 export function FloatingBall({
-  board, now, messages, expanded, onExpandedChange, onDeleteArchived, onClearCompleted,
+  board, now, messages, expanded, onExpandedChange, onDeleteArchived, onClearCompleted, onOpenSession,
 }: FloatingBallProps): JSX.Element {
   const cardId = useId()
   const closeRef = useRef<HTMLButtonElement>(null)
+  const [inset, setInset] = useState<OverlayInset>(() => clampInset(readStoredInset(storageOf()), viewportOf(), false))
+  const drag = useRef<{ pointerId: number; startX: number; startY: number; start: OverlayInset; moved: boolean } | null>(null)
+  const suppressClick = useRef(false)
   const profileLabel = board.profile.name ?? messages.unknownProfile
   const empty = board.runningCount === 0 && board.blockedCount === 0 && board.completedCount === 0
   // A running goal owns the spinner; otherwise the latest outcome decides the mark.
@@ -65,6 +99,23 @@ export function FloatingBall({
     : board.blockedCount > 0
       ? 'blocked'
       : board.completedCount > 0 ? 'complete' : 'idle'
+
+  // Keep the widget on screen while the card is open and after a viewport resize.
+  useEffect(() => {
+    setInset(current => clampInset(current, viewportOf(), expanded))
+  }, [expanded])
+
+  useEffect(() => {
+    const onResize = (): void => {
+      setInset(current => {
+        const next = clampInset(current, viewportOf(), expanded)
+        storeInset(storageOf(), next)
+        return next
+      })
+    }
+    window.addEventListener('resize', onResize)
+    return () => { window.removeEventListener('resize', onResize) }
+  }, [expanded])
 
   useEffect(() => {
     if (!expanded) return
@@ -76,13 +127,54 @@ export function FloatingBall({
     return () => { document.removeEventListener('keydown', onKeyDown) }
   }, [expanded, onExpandedChange])
 
+  const onPointerDown = (event: ReactPointerEvent<HTMLButtonElement>): void => {
+    if (expanded || event.button !== 0) return
+    event.currentTarget.setPointerCapture(event.pointerId)
+    drag.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      start: inset,
+      moved: false,
+    }
+    suppressClick.current = false
+  }
+
+  const onPointerMove = (event: ReactPointerEvent<HTMLButtonElement>): void => {
+    const current = drag.current
+    if (current === null || current.pointerId !== event.pointerId) return
+    const dx = event.clientX - current.startX
+    const dy = event.clientY - current.startY
+    if (!current.moved && Math.abs(dx) + Math.abs(dy) < DRAG_THRESHOLD) return
+    current.moved = true
+    suppressClick.current = true
+    setInset(clampInset({
+      right: current.start.right - dx,
+      bottom: current.start.bottom - dy,
+    }, viewportOf(), false))
+  }
+
+  const onPointerUp = (event: ReactPointerEvent<HTMLButtonElement>): void => {
+    const current = drag.current
+    if (current === null || current.pointerId !== event.pointerId) return
+    drag.current = null
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+    if (!current.moved) return
+    setInset(value => {
+      storeInset(storageOf(), value)
+      return value
+    })
+  }
+
   const clear = (): void => {
     if (board.completedCount === 0) return
     if (window.confirm(messages.clearConfirm(board.completedCount))) onClearCompleted()
   }
 
   return (
-    <div className="dgo-root">
+    <div className="dgo-root" style={{ right: inset.right, bottom: inset.bottom }}>
       <div className="dgo-ball" data-open={expanded ? 'true' : 'false'}>
         <button
           type="button"
@@ -90,7 +182,17 @@ export function FloatingBall({
           aria-expanded={expanded}
           aria-controls={cardId}
           aria-label={`${messages.openLabel} · ${messages.runningCount(board.runningCount)}`}
-          onClick={() => { onExpandedChange(true) }}
+          onClick={() => {
+            if (suppressClick.current) {
+              suppressClick.current = false
+              return
+            }
+            onExpandedChange(true)
+          }}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
           inert={expanded}
         >
           <StatusGlyph state={status} />
@@ -159,7 +261,7 @@ export function FloatingBall({
             {board.runningCount > 0 && (
               <Section title={messages.running} count={board.runningCount}>
                 {board.running.map(item => (
-                  <GoalRow key={item.key} item={item} now={now} messages={messages} />
+                  <GoalRow key={item.key} item={item} now={now} messages={messages} onOpenSession={onOpenSession} />
                 ))}
               </Section>
             )}
@@ -180,6 +282,7 @@ export function FloatingBall({
                       item={item}
                       messages={messages}
                       onDelete={onDeleteArchived}
+                      onOpenSession={onOpenSession}
                     />
                   ))}
                 </Section>
@@ -188,7 +291,7 @@ export function FloatingBall({
             {board.blockedCount > 0 && (
               <Section title={messages.blocked} count={board.blockedCount}>
                 {board.blocked.map(item => (
-                  <GoalRow key={item.key} item={item} now={now} messages={messages} />
+                  <GoalRow key={item.key} item={item} now={now} messages={messages} onOpenSession={onOpenSession} />
                 ))}
               </Section>
             )}
