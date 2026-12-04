@@ -394,11 +394,28 @@ h1, h2, h3, p { margin: 0; }
   opacity: 0.85;
 }
 
+.dgo-rowSide {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  padding-top: 1px;
+}
+
 .dgo-timer {
   flex: none;
-  padding-top: 1px;
   color: var(--dgo-fg-2);
   font: var(--dgo-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dgo-timer[data-tone='completed'] { color: var(--dgo-fg-2); }
+
+.dgo-sideDate {
+  color: var(--dgo-fg-3);
+  font-size: 9.5px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }

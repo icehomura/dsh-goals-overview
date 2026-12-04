@@ -41,9 +41,11 @@ export function GoalRow({ item, now, messages, onOpenSession }: {
           )}
         </div>
       </div>
-      <span className="dgo-timer" data-running={item.timer.running}>
-        {formatDuration(liveElapsed(item.timer, now))}
-      </span>
+      <div className="dgo-rowSide">
+        <span className="dgo-timer" data-running={item.timer.running}>
+          {formatDuration(liveElapsed(item.timer, now))}
+        </span>
+      </div>
     </li>
   )
 }
@@ -113,11 +115,13 @@ export function ArchivedRow({ item, messages, onDelete, onOpenSession }: {
         </button>
         <div className="dgo-rowMeta">
           <span className="dgo-project" title={item.project}>{item.project}</span>
-          <span className="dgo-sep" aria-hidden="true">·</span>
-          <span title={messages.completedTotal}>{formatDuration(Math.max(item.totalMs, item.runMs))}</span>
-          <span className="dgo-sep" aria-hidden="true">·</span>
-          <span>{formatTimestamp(item.updatedAt)}</span>
         </div>
+      </div>
+      <div className="dgo-rowSide">
+        <span className="dgo-timer" data-tone="completed" title={messages.completedTotal}>
+          {formatDuration(Math.max(item.totalMs, item.runMs))}
+        </span>
+        <span className="dgo-sideDate">{formatTimestamp(item.updatedAt)}</span>
       </div>
       <div className="dgo-actions">
         <button
