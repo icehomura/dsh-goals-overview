@@ -1,0 +1,6 @@
+# Bundle patch layer: install this package as a profile bundle and DSH mounts
+# both halves. The host half publishes the serving profile; the browser half is
+# discovered through the package's `dsh.client` declaration.
+- insert:
+    - id: goals-overview
+      name: dsh-goals-overview

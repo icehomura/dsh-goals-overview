@@ -1,6 +1,6 @@
 {
   "name": "dsh-goals-overview",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "description": "Floating goals overview for DeepSeek Harness Web: current profile and live goal timers",
@@ -13,22 +13,27 @@
     "./client": {
       "default": "./lib/client.js"
     },
+    "./cordis.patch.yml": "./cordis.patch.yml",
     "./package.json": "./package.json"
   },
   "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
     "client": {
       "platform": "web"
     }
   },
   "files": [
     "lib",
+    "cordis.patch.yml",
     "README.md"
   ],
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "build:plugin": "vite build --config vite.plugin.config.ts && vite build --config vite.host.config.ts",
-    "preview": "vite preview",
+    "build": "pnpm build:client && pnpm build:host",
+    "build:client": "vite build --config vite.plugin.config.ts",
+    "build:host": "vite build --config vite.host.config.ts",
+    "release": "pnpm build && pnpm pack --pack-destination release",
     "test": "vitest run",
     "test:watch": "vitest",
     "verify": "node scripts/verify-bundle.mjs && node scripts/verify-host.mjs",
