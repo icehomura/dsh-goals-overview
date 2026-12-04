@@ -228,9 +228,9 @@ describe('createOverviewSource', () => {
     source.dispose()
   })
 
-  it('stops timing and completes a goal whose session was archived', async () => {
+  it('hides a goal whose session was archived without completing it', async () => {
     const bridge = fakeBridge(sessionList())
-    const workspaces = fakeWorkspaces(['s1'])
+    const workspaces = fakeWorkspaces([])
     let clock = T0 + 5_000
     const transport = fakeTransport()
     const source = createOverviewSource(bridge, {
@@ -240,26 +240,24 @@ describe('createOverviewSource', () => {
       workspaces: workspaces.list,
     })
     await settle()
+    expect(source.getSnapshot().runningCount).toBe(1)
+    await settle()
+    const writesBeforeArchive = transport.writes.length
+
+    clock = T0 + 30_000
+    workspaces.set(['s1'])
     const board = source.getSnapshot()
     expect(board.runningCount).toBe(0)
-    expect(board.completedCount).toBe(1)
-    expect(board.completed[0]?.phase).toBe('complete')
-    const stoppedAt = board.completed[0]?.updatedAt
-    expect(stoppedAt).toBe(T0 + 5_000)
-    expect(board.completed[0]?.runMs).toBe(5_000)
-
-    // Time keeps moving, but the archived goal's clock does not.
-    clock = T0 + 95_000
-    source.refresh()
-    expect(source.getSnapshot().completed[0]?.updatedAt).toBe(stoppedAt)
-    expect(source.getSnapshot().completed[0]?.runMs).toBe(5_000)
-    expect(source.getSnapshot().runningCount).toBe(0)
+    expect(board.completedCount).toBe(0)
+    expect(board.blockedCount).toBe(0)
     await settle()
-    expect(transport.values().some(entry => entry.phase === 'complete')).toBe(true)
+    // The plugin neither completes nor re-persists a goal it hides.
+    expect(transport.writes.length).toBe(writesBeforeArchive)
+    expect(transport.values().some(entry => entry.phase === 'complete')).toBe(false)
     source.dispose()
   })
 
-  it('resumes a goal when its session is unarchived', async () => {
+  it('restarts a hidden goal when its session is unarchived', async () => {
     const bridge = fakeBridge(sessionList())
     const workspaces = fakeWorkspaces(['s1'])
     let clock = T0 + 5_000
@@ -270,12 +268,12 @@ describe('createOverviewSource', () => {
       workspaces: workspaces.list,
     })
     await settle()
-    expect(source.getSnapshot().completedCount).toBe(1)
+    expect(source.getSnapshot().runningCount).toBe(0)
+    expect(source.getSnapshot().completedCount).toBe(0)
 
     clock = T0 + 60_000
     workspaces.set([])
     const running = source.getSnapshot().running[0]
-    expect(source.getSnapshot().completedCount).toBe(0)
     expect(running?.objective).toBe('Ship it')
     // The reopened run starts at the unarchive observation, not at the old run.
     expect(running?.timer.startedAt).toBe(T0 + 60_000)

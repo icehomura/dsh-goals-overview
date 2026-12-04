@@ -56,9 +56,9 @@ export interface OverviewSourceOptions {
   /** Flush delay for archive writes in milliseconds. */
   readonly flushDelayMs?: number
   /**
-   * Workspace state, used to stop timing goals whose Session was archived.
-   * Archiving ends the Session's work on the Host, so its goal is finished even
-   * when the goal projection itself still reads `active`.
+   * Workspace state, used to hide goals whose Session was archived. DSH's
+   * "delete session" only archives the Session, so its goal must disappear from
+   * the overview without being re-labeled or completed by the plugin.
    */
   readonly workspaces?: WorkspaceListBridge
 }
@@ -95,14 +95,14 @@ function workspaceProjectsOf(snapshot: unknown): Map<string, string> {
   return projects
 }
 
+/** Stable identity of one projected goal. */
+function goalKeyOf(goal: GoalRecord): string {
+  return `${goal.sessionId}\u0000${goal.id}`
+}
+
 /** Narrow an unknown value to a plain record. */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-/** Goal key used by the tracker, the archive, and the archived-completion map. */
-function goalKeyOf(goal: GoalRecord): string {
-  return `${goal.sessionId}\u0000${goal.id}`
 }
 
 /** Tracked timing older than this is dropped; goals keep their state while projected. */
@@ -128,9 +128,9 @@ export function createOverviewSource(
   let board: BoardState = emptyBoard()
   let loaded = false
   let disposed = false
-  // Archiving ends a Session's work; remember the first instant we saw it so
-  // the synthesized completion time stays stable within one page lifetime.
-  const archivedSince = new Map<string, number>()
+  // Archived Sessions hide their goals; the tracker still needs one completion
+  // instant per hidden goal so reopening the Session restarts the clock there.
+  const hiddenSince = new Map<string, number>()
   let pending: ArchiveOperation[] = []
   let flushTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -161,24 +161,25 @@ export function createOverviewSource(
   }
 
   /**
-   * Finish a goal whose Session was archived. DSH's archive stops the Session's
-   * work, so the goal must stop timing and join the completed archive even when
-   * its durable phase still reads `active`.
+   * Project one goal for the tracker only: a goal of an archived Session is
+   * settled at the instant it was hidden, so it neither keeps timing nor
+   * contributes to the board or the persisted archive.
    */
-  const finishIfArchived = (goal: GoalRecord, archived: ReadonlySet<string>, at: number): GoalRecord => {
+  const hiddenGoalForTracker = (
+    goal: GoalRecord,
+    archived: ReadonlySet<string>,
+    at: number,
+  ): GoalRecord => {
     if (!archived.has(goal.sessionId)) {
-      archivedSince.delete(goalKeyOf(goal))
+      hiddenSince.delete(goalKeyOf(goal))
       return goal
     }
     if (goal.phase !== 'active' && goal.phase !== 'blocked') return goal
     const key = goalKeyOf(goal)
-    const existing = archive.find(entry => entry.key === key)
-    const completedAt = existing !== undefined && existing.phase === 'complete'
-      ? existing.updatedAt
-      : archivedSince.get(key) ?? at
-    archivedSince.set(key, completedAt)
+    const hiddenAt = hiddenSince.get(key) ?? at
+    hiddenSince.set(key, hiddenAt)
     const { blockedReason: _blockedReason, ...rest } = goal
-    return { ...rest, phase: 'complete', updatedAt: Math.max(goal.updatedAt, completedAt) }
+    return { ...rest, phase: 'complete', updatedAt: Math.max(goal.updatedAt, hiddenAt) }
   }
 
   const recompute = (): void => {
@@ -191,8 +192,13 @@ export function createOverviewSource(
     const projects = workspaceSnapshot === undefined
       ? undefined
       : workspaceProjectsOf(workspaceSnapshot)
-    goals = readGoals(bridge.list.getSnapshot(), projects).map(goal => finishIfArchived(goal, archived, at))
-    tracker.observe(goals, at)
+    // DSH's "delete session" archives the session; its goals are simply hidden
+    // from this overview, never re-labeled or completed by the plugin. The
+    // tracker still sees a settled copy so the clock stops while hidden and
+    // restarts when the Session is reopened.
+    const observed = readGoals(bridge.list.getSnapshot(), projects)
+    goals = observed.filter(goal => !archived.has(goal.sessionId))
+    tracker.observe(observed.map(goal => hiddenGoalForTracker(goal, archived, at)), at)
     tracker.prune(TRACKER_RETENTION_MS, at)
     const known = new Map(archive.map(entry => [entry.key, entry]))
     const operations: ArchiveOperation[] = []
