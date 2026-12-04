@@ -1,6 +1,6 @@
 {
   "name": "dsh-goals-overview",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "private": true,
   "type": "module",
   "description": "Floating goals overview for DeepSeek Harness Web: current profile and live goal timers",
