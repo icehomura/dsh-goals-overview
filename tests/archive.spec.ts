@@ -47,7 +47,7 @@ function entry(overrides: Partial<ArchivedGoal> = {}): ArchivedGoal {
 
 describe('archivedGoalOf', () => {
   it('snapshots a completed goal with its run duration', () => {
-    const record = archivedGoalOf(goal(), { startedAt: null, elapsedMs: 60_000, totalMs: 60_000, running: false }, T0 + 61_000)
+    const record = archivedGoalOf(goal(), { startedAt: null, baseMs: 60_000, elapsedMs: 60_000, totalMs: 60_000, running: false }, T0 + 61_000)
     expect(record.key).toBe(archiveKeyOf('s1', 'g1'))
     expect(record.objective).toBe('Ship it')
     expect(record.runMs).toBe(60_000)
@@ -57,7 +57,7 @@ describe('archivedGoalOf', () => {
 
   it('measures an open run up to the save instant', () => {
     const active = goal({ phase: 'active' })
-    const record = archivedGoalOf(active, { startedAt: T0, elapsedMs: 0, totalMs: 30_000, running: true }, T0 + 30_000)
+    const record = archivedGoalOf(active, { startedAt: T0, baseMs: 0, elapsedMs: 0, totalMs: 30_000, running: true }, T0 + 30_000)
     expect(record.runMs).toBe(30_000)
     expect(record.totalMs).toBe(30_000)
   })

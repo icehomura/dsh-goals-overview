@@ -31,9 +31,11 @@ export interface GoalRunState {
 export interface GoalTimerView {
   /** Start of the current run, or `null` when the run already stopped. */
   readonly startedAt: number | null
+  /** Closed runs before the current one, in milliseconds. */
+  readonly baseMs: number
   /** Length of the current run when it already stopped. */
   readonly elapsedMs: number
-  /** Total progressing time across every run of this goal. */
+  /** Total progressing time across every run of this goal, as of the read. */
   readonly totalMs: number
   /** Whether the goal is progressing right now. */
   readonly running: boolean
@@ -85,7 +87,7 @@ export class GoalRunTracker {
    */
   view(goal: GoalRecord, at: number): GoalTimerView {
     const state = this.states.get(goalKeyOf(goal))
-    if (state === undefined) return { startedAt: null, elapsedMs: 0, totalMs: 0, running: false }
+    if (state === undefined) return { startedAt: null, baseMs: 0, elapsedMs: 0, totalMs: 0, running: false }
     return viewOf(state, at)
   }
 
@@ -146,18 +148,22 @@ function advance(state: GoalRunState, goal: GoalRecord, at: number): void {
 /** Project the timing of one tracked state. */
 function viewOf(state: GoalRunState, at: number): GoalTimerView {
   let totalMs = 0
+  let baseMs = 0
   for (const segment of state.segments) {
     const end = segment.end ?? (state.phase === 'active' ? at : segment.start)
-    totalMs += Math.max(0, end - segment.start)
+    const length = Math.max(0, end - segment.start)
+    totalMs += length
+    if (segment.end !== null) baseMs += length
   }
   const last = state.segments.at(-1)
-  if (last === undefined) return { startedAt: null, elapsedMs: 0, totalMs: 0, running: false }
+  if (last === undefined) return { startedAt: null, baseMs: 0, elapsedMs: 0, totalMs: 0, running: false }
   if (last.end === null && state.phase === 'active') {
-    return { startedAt: last.start, elapsedMs: 0, totalMs, running: true }
+    return { startedAt: last.start, baseMs, elapsedMs: 0, totalMs, running: true }
   }
   const end = last.end ?? last.start
   return {
     startedAt: null,
+    baseMs: totalMs,
     elapsedMs: Math.max(0, end - last.start),
     totalMs,
     running: false,
@@ -173,4 +179,16 @@ function viewOf(state: GoalRunState, at: number): GoalTimerView {
 export function liveElapsed(view: GoalTimerView, at: number): number {
   if (view.startedAt === null) return view.elapsedMs
   return Math.max(0, at - view.startedAt)
+}
+
+/**
+ * Accumulated progressing time across every run, extended to one instant.
+ * A resumed goal keeps the time it already accumulated instead of restarting.
+ * @param view - timing read at the last observation.
+ * @param at - current instant in epoch milliseconds.
+ * @returns total elapsed milliseconds; stopped goals return their final total.
+ */
+export function accumulatedElapsed(view: GoalTimerView, at: number): number {
+  if (view.startedAt === null) return view.totalMs
+  return view.baseMs + Math.max(0, at - view.startedAt)
 }

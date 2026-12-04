@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type JSX } from 'react'
 import type { GoalItem } from '../core/board.ts'
 import { formatDuration, formatTimestamp } from '../core/format.ts'
 import type { ArchivedGoal } from '../core/model.ts'
-import { liveElapsed } from '../core/timer.ts'
+import { accumulatedElapsed } from '../core/timer.ts'
 import type { Messages } from './messages.ts'
 
 /** One running or blocked goal row. */
@@ -43,7 +43,7 @@ export function GoalRow({ item, now, messages, onOpenSession }: {
       </div>
       <div className="dgo-rowSide">
         <span className="dgo-timer" data-running={item.timer.running}>
-          {formatDuration(liveElapsed(item.timer, now))}
+          {formatDuration(accumulatedElapsed(item.timer, now))}
         </span>
       </div>
     </li>

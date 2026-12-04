@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { GoalRecord } from '../src/core/model.ts'
-import { GoalRunTracker, liveElapsed } from '../src/core/timer.ts'
+import { GoalRunTracker, accumulatedElapsed, liveElapsed } from '../src/core/timer.ts'
 
 const T0 = 1_700_000_000_000
 
@@ -62,6 +62,31 @@ describe('GoalRunTracker', () => {
     expect(view.elapsedMs).toBe(12_000)
   })
 
+  it('accumulates blocked and resumed runs', () => {
+    const tracker = new GoalRunTracker()
+    tracker.observe([goal()], T0 + 1_000)
+    tracker.observe([goal({ phase: 'blocked', updatedAt: T0 + 10_000 })], T0 + 10_000)
+    const resumed = goal({ phase: 'active', updatedAt: T0 + 60_000 })
+    tracker.observe([resumed], T0 + 60_000)
+    const view = tracker.view(resumed, T0 + 65_000)
+    expect(view.baseMs).toBe(10_000)
+    expect(liveElapsed(view, T0 + 65_000)).toBe(5_000)
+    expect(accumulatedElapsed(view, T0 + 65_000)).toBe(15_000)
+  })
+
+  it('keeps the accumulated total after completion', () => {
+    const tracker = new GoalRunTracker()
+    tracker.observe([goal()], T0 + 1_000)
+    tracker.observe([goal({ phase: 'blocked', updatedAt: T0 + 10_000 })], T0 + 10_000)
+    tracker.observe([goal({ phase: 'active', updatedAt: T0 + 60_000 })], T0 + 60_000)
+    const completed = goal({ phase: 'complete', updatedAt: T0 + 90_000 })
+    tracker.observe([completed], T0 + 90_000)
+    const view = tracker.view(completed, T0 + 120_000)
+    expect(view.running).toBe(false)
+    expect(accumulatedElapsed(view, T0 + 120_000)).toBe(40_000)
+    expect(accumulatedElapsed(view, T0 + 300_000)).toBe(40_000)
+  })
+
   it('restarts the live clock when a stopped goal resumes', () => {
     const tracker = new GoalRunTracker()
     tracker.observe([goal()], T0 + 1_000)
@@ -106,7 +131,7 @@ describe('GoalRunTracker', () => {
 
   it('returns a zero view for an unknown goal', () => {
     const tracker = new GoalRunTracker()
-    expect(tracker.view(goal(), T0)).toEqual({ startedAt: null, elapsedMs: 0, totalMs: 0, running: false })
+    expect(tracker.view(goal(), T0)).toEqual({ startedAt: null, baseMs: 0, elapsedMs: 0, totalMs: 0, running: false })
   })
 
   it('prunes stale goals', () => {
