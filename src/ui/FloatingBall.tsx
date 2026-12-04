@@ -8,6 +8,7 @@ import { useEffect, useId, useRef, type JSX, type ReactNode } from 'react'
 import type { BoardState } from '../core/board.ts'
 import { ArchivedRow, GoalRow } from './GoalRows.tsx'
 import type { Messages } from './messages.ts'
+import { StatusGlyph, type StatusState } from './StatusGlyph.tsx'
 
 /** Props of the floating ball. */
 export interface FloatingBallProps {
@@ -58,6 +59,12 @@ export function FloatingBall({
   const closeRef = useRef<HTMLButtonElement>(null)
   const profileLabel = board.profile.name ?? messages.unknownProfile
   const empty = board.runningCount === 0 && board.blockedCount === 0 && board.completedCount === 0
+  // A running goal owns the spinner; otherwise the latest outcome decides the mark.
+  const status: StatusState = board.runningCount > 0
+    ? 'running'
+    : board.blockedCount > 0
+      ? 'blocked'
+      : board.completedCount > 0 ? 'complete' : 'idle'
 
   useEffect(() => {
     if (!expanded) return
@@ -86,7 +93,7 @@ export function FloatingBall({
           onClick={() => { onExpandedChange(true) }}
           inert={expanded}
         >
-          <span className="dgo-avatar" data-running={board.runningCount > 0} aria-hidden="true" />
+          <StatusGlyph state={status} />
           <span className="dgo-pillText">
             <span className="dgo-pillName" title={profileLabel}>{profileLabel}</span>
             <span className="dgo-pillCount">{messages.runningCount(board.runningCount)}</span>
@@ -100,7 +107,7 @@ export function FloatingBall({
           inert={!expanded}
         >
           <header className="dgo-head">
-            <span className="dgo-avatar" data-running={board.runningCount > 0} aria-hidden="true" />
+            <StatusGlyph state={status} />
             <div className="dgo-headText">
               <div className="dgo-profileRow">
                 <span className="dgo-profile" title={profileLabel}>{profileLabel}</span>

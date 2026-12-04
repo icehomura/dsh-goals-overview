@@ -20,7 +20,7 @@ h1, h2, h3, p { margin: 0; }
   --dgo-fg-3: var(--dsw-alias-label-tertiary, #7b7c87);
   --dgo-line: var(--dsw-alias-border-l1, rgba(255, 255, 255, 0.1));
   --dgo-hover: var(--dsw-alias-interactive-bg-hover, color-mix(in srgb, #808088 14%, transparent));
-  --dgo-accent: var(--dsw-alias-state-business-primary, #5b7cfa);
+  --dgo-accent: var(--dsw-alias-state-business-primary, #3b82f6);
   --dgo-ok: var(--dsw-alias-state-success-primary, #3ecf8e);
   --dgo-warn: var(--dsw-alias-state-warning-primary, #e0a53a);
   --dgo-danger: var(--dsw-alias-state-error-primary, #ef5f68);
@@ -93,37 +93,23 @@ h1, h2, h3, p { margin: 0; }
   outline-offset: 2px;
 }
 
-.dgo-avatar {
-  position: relative;
+.dgo-status {
   flex: none;
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
   border-radius: 50%;
-  background:
-    radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.28), transparent 55%),
-    linear-gradient(140deg, #5b7cfa, #8a5cf6 55%, #c86bfa);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+  color: var(--dgo-fg-3);
 }
 
-.dgo-avatar::after {
-  content: '';
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.92);
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.14);
-}
+.dgo-status svg { display: block; }
 
-.dgo-avatar[data-running='true']::after {
-  background: var(--dgo-ok);
-  animation: dgo-breathe 2.4s ease-in-out infinite;
-}
+.dgo-status[data-state='running'] { color: var(--dgo-ok); }
+.dgo-status[data-state='running'] svg { animation: dgo-spin 1.05s linear infinite; }
+.dgo-status[data-state='complete'] { color: var(--dgo-ok); }
+.dgo-status[data-state='blocked'] { color: var(--dgo-danger); }
 
-@keyframes dgo-breathe {
-  0%, 100% { box-shadow: 0 0 0 3px rgba(62, 207, 142, 0.18); }
-  50% { box-shadow: 0 0 0 6px rgba(62, 207, 142, 0.04); }
+@keyframes dgo-spin {
+  to { transform: rotate(360deg); }
 }
 
 .dgo-pillText {
@@ -483,6 +469,6 @@ h1, h2, h3, p { margin: 0; }
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }
-  .dgo-avatar[data-running='true']::after { animation: none; }
+  .dgo-status[data-state='running'] svg { animation: none; }
 }
 `
