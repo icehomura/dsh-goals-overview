@@ -60,8 +60,10 @@ dsh plugin --profile web add "file:/绝对路径/dsh-goals-overview/release/dsh-
 - **悬浮球 ⇄ 卡片**：胶囊显示 profile 与运行中的目标数；点击展开为圆角卡片，
   折叠按钮或 `Esc` 收起。
 - **运行中**：目标投影 `phase === 'active'` 即计入；多轮续跑期间计时不断。
+- **所属项目**：每行标注目标所在项目——优先用 Workspace 标题，找不到时用会话目录名
+  （不再显示 session 标题）。
 - **已阻塞**：单独展示，带阻塞原因与停表后的时长。
-- **已完成（持久化）**：目标完成时把原文、会话、耗时、完成时间写进 Host 存档；
+- **已完成（持久化）**：目标完成时把原文、项目、耗时、完成时间写进 Host 存档；
   卡片里可**复制原文**、**删除单条**、**清空全部**。
 - **profile**：显示 DSH 实际启动的 profile（`web`、`desktop`、`headless` 或自定义名字）。
 
@@ -93,6 +95,8 @@ dsh plugin --profile web add "file:/绝对路径/dsh-goals-overview/release/dsh-
 
 - 目标：`ctx.sessions.list` 的 `SessionListState` 中每个会话的 summary 投影
   （`goal` 不是 `summary: false`），不需要打开会话。
+- 项目：`ctx.workspaces.list` 的 `items[].sessionIds` 建立“会话 → Workspace 标题”映射；
+  未归入 Workspace 的会话回退到其 `cwd` 目录名，再回退到会话标题。
 - 已完成列表：Host 存档文件，经插件路由读取；打开页面时先加载，再与实时投影合并。
 - profile：node 半边在 `webserver/index-inject` 时写入
   `globalThis.__DSH_GOALS_OVERVIEW__ = { profile }`。
