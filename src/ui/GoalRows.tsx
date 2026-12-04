@@ -48,17 +48,31 @@ export function QueuedRow({ item, now, messages }: {
 }): JSX.Element {
   const objective = item.objective.trim()
   const waited = item.firstSeenAt === undefined ? null : Math.max(0, now - item.firstSeenAt)
+  const { images, files, fileNames } = item.attachments
+  const detail = [objective === '' ? '/GOAL' : objective, ...fileNames].join('\n')
   return (
     <li className="dgo-row">
       <span className="dgo-dot" data-phase="queued" aria-hidden="true" />
       <div className="dgo-rowBody">
-        <div className="dgo-objective" data-empty={objective === ''} title={objective}>
+        <div className="dgo-objective" data-empty={objective === ''} title={detail}>
           {objective === '' ? '/GOAL' : objective}
         </div>
         <div className="dgo-rowMeta">
           <span className="dgo-session" title={item.sessionTitle}>{item.sessionTitle}</span>
           <span className="dgo-sep" aria-hidden="true">·</span>
           <span>{messages.waiting}</span>
+          {images > 0 && (
+            <>
+              <span className="dgo-sep" aria-hidden="true">·</span>
+              <span className="dgo-attach">{messages.images(images)}</span>
+            </>
+          )}
+          {files > 0 && (
+            <>
+              <span className="dgo-sep" aria-hidden="true">·</span>
+              <span className="dgo-attach">{messages.files(files)}</span>
+            </>
+          )}
         </div>
       </div>
       {waited !== null && (

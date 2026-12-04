@@ -33,6 +33,9 @@ export interface Messages {
   readonly footnote: string
   /** Queued row status. */
   readonly waiting: string
+  /** Attachment count labels. */
+  readonly images: (count: number) => string
+  readonly files: (count: number) => string
   /** Blocked row status fallback. */
   readonly blockedFallback: string
   /** Section heading for the profile label. */
@@ -54,6 +57,8 @@ const zh: Messages = {
   rounds: rounds => `第 ${rounds} 轮`,
   footnote: '统计未发送队列中以 /GOAL 开头的请求',
   waiting: '等待运行',
+  images: count => `${count} 张图片`,
+  files: count => `${count} 个文件`,
   blockedFallback: '等待处理',
   profileLabel: 'Profile',
 }
@@ -73,6 +78,8 @@ const en: Messages = {
   rounds: rounds => `round ${rounds}`,
   footnote: 'Counts unsent queue entries that start with /GOAL',
   waiting: 'Waiting',
+  images: count => `${count} ${count === 1 ? 'image' : 'images'}`,
+  files: count => `${count} ${count === 1 ? 'file' : 'files'}`,
   blockedFallback: 'Needs attention',
   profileLabel: 'Profile',
 }

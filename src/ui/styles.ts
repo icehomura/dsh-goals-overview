@@ -372,6 +372,8 @@ h1, h2, h3, p { margin: 0; }
 
 .dgo-sep { flex: none; opacity: 0.5; }
 
+.dgo-attach { flex: none; white-space: nowrap; }
+
 .dgo-rounds { flex: none; font-variant-numeric: tabular-nums; }
 
 .dgo-pillTag {
