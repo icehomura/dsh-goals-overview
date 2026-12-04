@@ -27,6 +27,14 @@ export interface SessionsBridge {
   readonly list: SessionsListBridge
 }
 
+/** Observable Workspace state face of `ctx.workspaces`. */
+export interface WorkspaceListBridge {
+  /** Current `WorkspaceSnapshot`, including the archived Session set. */
+  getSnapshot(): unknown
+  /** Subscribe to archive, pin, and row changes. */
+  subscribe(listener: () => void): () => void
+}
+
 /** Live source plus its lifecycle and list management. */
 export interface OverviewController extends OverviewSource {
   /** Recompute the board from the current snapshot. */
@@ -47,6 +55,32 @@ export interface OverviewSourceOptions {
   readonly transport?: ArchiveTransport
   /** Flush delay for archive writes in milliseconds. */
   readonly flushDelayMs?: number
+  /**
+   * Workspace state, used to stop timing goals whose Session was archived.
+   * Archiving ends the Session's work on the Host, so its goal is finished even
+   * when the goal projection itself still reads `active`.
+   */
+  readonly workspaces?: WorkspaceListBridge
+}
+
+/** Read the archived Session ids out of a Workspace snapshot. */
+function archivedSessionIdsOf(snapshot: unknown): Set<string> {
+  if (!isRecord(snapshot) || !Array.isArray(snapshot.archivedSessionIds)) return new Set()
+  const ids = new Set<string>()
+  for (const id of snapshot.archivedSessionIds) {
+    if (typeof id === 'string' && id !== '') ids.add(id)
+  }
+  return ids
+}
+
+/** Narrow an unknown value to a plain record. */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+/** Goal key used by the tracker, the archive, and the archived-completion map. */
+function goalKeyOf(goal: GoalRecord): string {
+  return `${goal.sessionId}\u0000${goal.id}`
 }
 
 /** Tracked timing older than this is dropped; goals keep their state while projected. */
@@ -72,6 +106,9 @@ export function createOverviewSource(
   let board: BoardState = emptyBoard()
   let loaded = false
   let disposed = false
+  // Archiving ends a Session's work; remember the first instant we saw it so
+  // the synthesized completion time stays stable within one page lifetime.
+  const archivedSince = new Map<string, number>()
   let pending: ArchiveOperation[] = []
   let flushTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -101,10 +138,34 @@ export function createOverviewSource(
     notify()
   }
 
+  /**
+   * Finish a goal whose Session was archived. DSH's archive stops the Session's
+   * work, so the goal must stop timing and join the completed archive even when
+   * its durable phase still reads `active`.
+   */
+  const finishIfArchived = (goal: GoalRecord, archived: ReadonlySet<string>, at: number): GoalRecord => {
+    if (!archived.has(goal.sessionId)) {
+      archivedSince.delete(goalKeyOf(goal))
+      return goal
+    }
+    if (goal.phase !== 'active' && goal.phase !== 'blocked') return goal
+    const key = goalKeyOf(goal)
+    const existing = archive.find(entry => entry.key === key)
+    const completedAt = existing !== undefined && existing.phase === 'complete'
+      ? existing.updatedAt
+      : archivedSince.get(key) ?? at
+    archivedSince.set(key, completedAt)
+    const { blockedReason: _blockedReason, ...rest } = goal
+    return { ...rest, phase: 'complete', updatedAt: Math.max(goal.updatedAt, completedAt) }
+  }
+
   const recompute = (): void => {
     if (disposed || !loaded) return
     const at = clock()
-    goals = readGoals(bridge.list.getSnapshot())
+    const archived = options.workspaces === undefined
+      ? new Set<string>()
+      : archivedSessionIdsOf(options.workspaces.getSnapshot())
+    goals = readGoals(bridge.list.getSnapshot()).map(goal => finishIfArchived(goal, archived, at))
     tracker.observe(goals, at)
     tracker.prune(TRACKER_RETENTION_MS, at)
     const known = new Map(archive.map(entry => [entry.key, entry]))
@@ -124,6 +185,7 @@ export function createOverviewSource(
   }
 
   const unsubscribe = bridge.list.subscribe(() => { recompute() })
+  const unsubscribeWorkspaces = options.workspaces?.subscribe(() => { recompute() })
   void (async () => {
     try {
       archive = await transport.load()
@@ -161,6 +223,7 @@ export function createOverviewSource(
       if (disposed) return
       disposed = true
       unsubscribe()
+      unsubscribeWorkspaces?.()
       listeners.clear()
       if (flushTimer !== undefined) {
         clearTimeout(flushTimer)

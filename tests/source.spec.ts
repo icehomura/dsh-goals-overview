@@ -33,6 +33,29 @@ function fakeBridge(snapshot: unknown): FakeBridge {
   }
 }
 
+interface FakeWorkspaces {
+  readonly list: { getSnapshot(): unknown; subscribe(listener: () => void): () => void }
+  set(archivedSessionIds: readonly string[]): void
+}
+
+function fakeWorkspaces(initial: readonly string[] = []): FakeWorkspaces {
+  let archived = [...initial]
+  const listeners = new Set<() => void>()
+  return {
+    list: {
+      getSnapshot: () => ({ archivedSessionIds: archived }),
+      subscribe(listener) {
+        listeners.add(listener)
+        return () => { listeners.delete(listener) }
+      },
+    },
+    set(next) {
+      archived = [...next]
+      for (const listener of listeners) listener()
+    },
+  }
+}
+
 interface FakeTransport extends ArchiveTransport {
   readonly writes: ArchiveOperation[][]
   values(): readonly ArchivedGoal[]
@@ -196,6 +219,71 @@ describe('createOverviewSource', () => {
     expect(running?.objective).toBe('Ship it carefully')
     expect(running?.timer.startedAt).toBe(T0)
     expect(liveElapsed(running!.timer, T0 + 20_000)).toBe(20_000)
+    source.dispose()
+  })
+
+  it('stops timing and completes a goal whose session was archived', async () => {
+    const bridge = fakeBridge(sessionList())
+    const workspaces = fakeWorkspaces(['s1'])
+    let clock = T0 + 5_000
+    const transport = fakeTransport()
+    const source = createOverviewSource(bridge, {
+      now: () => clock,
+      transport,
+      flushDelayMs: 0,
+      workspaces: workspaces.list,
+    })
+    await settle()
+    const board = source.getSnapshot()
+    expect(board.runningCount).toBe(0)
+    expect(board.completedCount).toBe(1)
+    expect(board.completed[0]?.phase).toBe('complete')
+    const stoppedAt = board.completed[0]?.updatedAt
+    expect(stoppedAt).toBe(T0 + 5_000)
+    expect(board.completed[0]?.runMs).toBe(5_000)
+
+    // Time keeps moving, but the archived goal's clock does not.
+    clock = T0 + 95_000
+    source.refresh()
+    expect(source.getSnapshot().completed[0]?.updatedAt).toBe(stoppedAt)
+    expect(source.getSnapshot().completed[0]?.runMs).toBe(5_000)
+    expect(source.getSnapshot().runningCount).toBe(0)
+    await settle()
+    expect(transport.values().some(entry => entry.phase === 'complete')).toBe(true)
+    source.dispose()
+  })
+
+  it('resumes a goal when its session is unarchived', async () => {
+    const bridge = fakeBridge(sessionList())
+    const workspaces = fakeWorkspaces(['s1'])
+    let clock = T0 + 5_000
+    const source = createOverviewSource(bridge, {
+      now: () => clock,
+      transport: fakeTransport(),
+      flushDelayMs: 0,
+      workspaces: workspaces.list,
+    })
+    await settle()
+    expect(source.getSnapshot().completedCount).toBe(1)
+
+    clock = T0 + 60_000
+    workspaces.set([])
+    const running = source.getSnapshot().running[0]
+    expect(source.getSnapshot().completedCount).toBe(0)
+    expect(running?.objective).toBe('Ship it')
+    // The reopened run starts at the unarchive observation, not at the old run.
+    expect(running?.timer.startedAt).toBe(T0 + 60_000)
+    source.dispose()
+  })
+
+  it('ignores archived sessions without a workspace bridge', async () => {
+    const source = createOverviewSource(fakeBridge(sessionList()), {
+      now: () => T0,
+      transport: fakeTransport(),
+      flushDelayMs: 0,
+    })
+    await settle()
+    expect(source.getSnapshot().runningCount).toBe(1)
     source.dispose()
   })
 

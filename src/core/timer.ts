@@ -136,7 +136,9 @@ function advance(state: GoalRunState, goal: GoalRecord, at: number): void {
     state.segments[state.segments.length - 1] = { start: open.start, end: stoppedAt }
   }
   if (goal.phase === 'active') {
-    state.segments.push({ start: stoppedAt, end: null })
+    // Never reopen before the instant this client observed the resume: an
+    // archive-synthesized completion can sit after the goal's own mutation time.
+    state.segments.push({ start: Math.max(stoppedAt, at), end: null })
   }
   state.phase = goal.phase
 }

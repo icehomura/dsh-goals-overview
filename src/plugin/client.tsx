@@ -4,18 +4,20 @@
  */
 
 import { mountOverview } from '../ui/mount.tsx'
-import { createOverviewSource, type SessionsBridge } from './source.ts'
+import { createOverviewSource, type SessionsBridge, type WorkspaceListBridge } from './source.ts'
 
 /** Plugin name used by the DSH loader. */
 export const name = 'goals-overview'
 
-/** The session model is the only service this surface needs. */
-export const inject = ['sessions'] as const
+/** The session model and the workspace archive set. */
+export const inject = ['sessions', 'workspaces'] as const
 
 /** Minimum client Context face this plugin consumes. */
 export interface ClientContext {
   /** Session model published by `@deepseek-ai/dsh-api-session-controller/client`. */
   readonly sessions: SessionsBridge
+  /** Workspace model published by `@deepseek-ai/dsh-api-workspace-controller/client`. */
+  readonly workspaces?: { readonly list: WorkspaceListBridge }
   /** Cordis effect registration; its callback returns the teardown. */
   effect?(execute: () => () => void, label?: string): unknown
 }
@@ -27,7 +29,7 @@ export interface ClientContext {
 export function apply(ctx: ClientContext): void {
   if (typeof document === 'undefined') return
   if (ctx.sessions === undefined || ctx.sessions === null) return
-  const source = createOverviewSource(ctx.sessions)
+  const source = createOverviewSource(ctx.sessions, { workspaces: ctx.workspaces?.list })
   const unmount = mountOverview(source, {
     onDeleteArchived: key => { source.deleteArchived(key) },
     onClearCompleted: () => { source.clearCompleted() },
