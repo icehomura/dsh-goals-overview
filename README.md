@@ -13,6 +13,10 @@ and delete.
 
 ![Expanded card](docs/screenshot-card.png)
 
+> **快速安装（AI 可直接照做）**：
+> `git clone https://github.com/icehomura/dsh-goals-overview.git && cd dsh-goals-overview && pnpm install && pnpm release && node scripts/install.mjs web`，
+> 然后重启 `dsh web --profile web`。详见[安装到 DSH](#安装到-dsh)。
+
 ## 插件形态
 
 这个仓库本身就是一个 DSH bundle，没有独立应用入口：
@@ -35,15 +39,63 @@ pnpm build        # lib/client.js + lib/index.js
 pnpm release      # 构建并打包到 release/dsh-goals-overview-<version>.tgz
 ```
 
-## 安装
+## 安装到 DSH
+
+> **AI / 自动化安装**：按「一键安装」顺序执行 4 条命令，再重启 DSH 进程即可。命令在
+> macOS、Linux、Git Bash、PowerShell 下通用；安装脚本幂等，可重复执行。
+
+前置条件：
+
+- Node.js ≥ 20，`pnpm --version` 有输出（`npm i -g pnpm` 或 `corepack enable`）
+- 已安装 DSH，且 `dsh --version` 能输出版本；`dsh` 必须在 PATH 里
+- 目标 profile 已经初始化过（最常见的是 `web`；不存在时安装命令会自动创建）
+
+### 一键安装
+
+```bash
+git clone https://github.com/icehomura/dsh-goals-overview.git
+cd dsh-goals-overview
+pnpm install
+pnpm release
+node scripts/install.mjs web
+```
+
+`scripts/install.mjs` 做三件事：
+
+1. 取 `release/` 里最新的 `dsh-goals-overview-<version>.tgz`（没有就先 `pnpm release`）
+2. 执行 `dsh plugin --profile web add "file:<tgz>"`
+3. 把 `dsh-goals-overview` 写进 `$DSH_HOME/profiles/web/package.json` 的
+   `dsh.profile.bundles`（已存在则跳过）
+
+可用环境变量覆盖默认值：`DSH_HOME`（默认 `~/.dsh`）、`DSH_BIN`（默认 `dsh`，
+可传绝对路径）。装到其它 profile 就换参数：`node scripts/install.mjs headless`。
+
+### 重启 DSH（必须）
+
+DSH 只在进程启动时组合 bundle，装完必须重启对应 profile 的进程：
+
+```bash
+# 先停掉正在运行的 dsh web / 桌面端窗口，再启动
+dsh web --profile web
+```
+
+桌面端：完全退出后重新打开。
+
+### 验证
+
+- `$DSH_HOME/profiles/web/package.json` 的 `dsh.profile.bundles` 含 `dsh-goals-overview`
+- `$DSH_HOME/profiles/web/node_modules/dsh-goals-overview/package.json` 存在且版本匹配
+- 打开 Web UI，右下角出现悬浮球；浏览器控制台无报错
+
+### 手工安装（不用脚本）
 
 ```bash
 pnpm release
-dsh plugin --profile web add "file:/绝对路径/dsh-goals-overview/release/dsh-goals-overview-0.2.0.tgz"
+TGZ="$(ls release/dsh-goals-overview-*.tgz | tail -n 1)"
+dsh plugin --profile web add "file:$PWD/$TGZ"
 ```
 
-已有 profile 还需要把包名加入 `$DSH_HOME/profiles/<profile>/package.json` 的
-`dsh.profile.bundles`（新建 profile 时 DSH 会自动加），然后重启 `dsh web`：
+再把 `"dsh-goals-overview"` 加入 `$DSH_HOME/profiles/web/package.json` 的 bundles：
 
 ```json
 {
@@ -54,6 +106,32 @@ dsh plugin --profile web add "file:/绝对路径/dsh-goals-overview/release/dsh-
   }
 }
 ```
+
+然后重启 DSH。
+
+### 升级 / 卸载
+
+```bash
+# 升级
+git pull
+pnpm install
+pnpm release
+node scripts/install.mjs web
+# 重启 dsh
+
+# 卸载
+dsh plugin --profile web remove dsh-goals-overview
+# 再从 dsh.profile.bundles 删掉 dsh-goals-overview，然后重启
+```
+
+### 常见问题
+
+| 现象 | 处理 |
+|---|---|
+| `dsh: command not found` | 把 DSH CLI 加入 PATH，或 `DSH_BIN=/绝对路径/dsh node scripts/install.mjs web` |
+| 装完没有悬浮球 | 确认已重启进程；确认 bundles 含 `dsh-goals-overview` |
+| 卡片里的 profile 显示 `unknown` | node 半边未加载：检查 bundles 并重启 |
+| 升级后还是旧界面 | 重新 `pnpm release` → 安装 → 重启；bundle 组合不热更新 |
 
 ## 功能
 
