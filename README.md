@@ -1,98 +1,124 @@
 # dsh-goals-overview
 
-DeepSeek Harness Web 的悬浮球目标概览：胶囊显示当前运行的 profile 与运行中的目标数，
-展开成卡片后列出运行中、排队中、已阻塞的目标，并给每个目标计时。
+DeepSeek Harness Web 插件（bundle）：右下角悬浮球显示当前运行的 profile 和运行中的
+目标数，展开成卡片后列出运行中、排队中、已阻塞的目标，并给每个目标计时。
 
-English summary: a floating ball for the DSH Web client that reports the serving
-profile, the number of running goals, the unsent queue entries that start with
-`/GOAL`, and a live timer per goal (stops on complete/blocked, restarts on resume).
+English summary: a DSH Web plugin, built with TypeScript and Vite, whose floating
+ball reports the serving profile, the running goal count, the unsent queue
+entries that start with `/GOAL`, and a live timer per goal (stops on
+complete/blocked, restarts on resume).
 
 ![Collapsed capsule](docs/screenshot-capsule.png)
 
 ![Expanded card](docs/screenshot-card.png)
 
+## 插件形态
+
+这个仓库本身就是一个 DSH bundle，没有独立应用入口：
+
+- `package.json` 声明 `dsh.bundle.patch = ./cordis.patch.yml` 与 `dsh.client.platform = web`。
+- `cordis.patch.yml` 插入 host 侧插件行 `dsh-goals-overview`。
+- `lib/index.js` 是 node 半边（ESM，由 Loader 加载）；`lib/client.js` 是浏览器半边
+  （由 client-modules 通过 `exports["./client"]` 加载）。
+- 浏览器半边的入口 `src/plugin/client.tsx` 订阅 `ctx.sessions` 并挂载悬浮球。
+
+## 构建（TS + Vite）
+
+浏览器半边用 Vite 的 library 模式产出 CommonJS，再由
+[`tooling/vite-dsh-client.ts`](tooling/vite-dsh-client.ts) 包成 DSH 模块加载器要求的
+闭包工厂：
+
+```js
+window.__ModuleLoader__.load({ id: 'dsh-goals-overview', factory: require => { … }, meta: () => ({}) })
+```
+
+React 保持 external，由平台模块表提供。
+
+```bash
+pnpm install
+pnpm build        # lib/client.js + lib/index.js
+pnpm release      # 构建并打包到 release/dsh-goals-overview-<version>.tgz
+```
+
+## 安装
+
+```bash
+pnpm release
+dsh plugin --profile web add "file:/绝对路径/dsh-goals-overview/release/dsh-goals-overview-0.1.1.tgz"
+```
+
+已有 profile 还需要把包名加入 `$DSH_HOME/profiles/<profile>/package.json` 的
+`dsh.profile.bundles`（新建 profile 时 DSH 会自动加），然后重启 `dsh web`：
+
+```json
+{
+  "dsh": {
+    "profile": {
+      "bundles": ["@deepseek-ai/dsh-base", "@deepseek-ai/dsh-web-app", "dsh-goals-overview"]
+    }
+  }
+}
+```
+
 ## 功能
 
-- **悬浮球 ⇄ 卡片**：右下角胶囊固定显示 profile 名与运行中的目标数；点击后同一元素
-  以宽度/高度动画展开为圆角卡片，卡片内折叠按钮或 `Esc` 收起。
-- **profile**：胶囊和卡片都显示 DSH 实际启动的 profile（`web`、`desktop`、
-  `headless` 或自定义名字），不再只认 web profile。
-- **目标统计**：扫描每个会话 inbox 投影里的两条未发送队列（`next-turn`、
-  `next-step`），只统计文本以 `/GOAL` 开头的条目；数量 = 排队中 + 运行中。
-- **运行中列表**：目标投影 `phase === 'active'` 即计入运行中，多轮续跑期间计时不断。
-- **排队中列表**：显示 `/GOAL` 之后的 objective，以及本页面观察到它的等待时长。
-- **已阻塞列表**：阻塞目标单独展示，带阻塞原因与停表后的时长。
+- **悬浮球 ⇄ 卡片**：胶囊固定显示 profile 与运行中的目标数；点击后同一元素用宽度/高度
+  动画展开为圆角卡片，折叠按钮或 `Esc` 收起。
+- **profile**：显示 DSH 实际启动的 profile（`web`、`desktop`、`headless` 或自定义名字），
+  不再是只认 web profile。
+- **目标统计**：扫描每个会话 inbox 投影的两条未发送队列（`next-turn`、`next-step`），
+  只统计文本以 `/GOAL` 开头的条目；总数 = 排队中 + 运行中。
+- **运行中**：目标投影 `phase === 'active'` 即计入，多轮续跑期间计时不断。
+- **排队中**：显示 `/GOAL` 之后的 objective 和本页面观察到它的等待时长。
+- **已阻塞**：单独展示，带阻塞原因与停表后的时长。
 - **计时规则**：
-  - 开始：目标被运行（使用投影的 `createdAt`；如果页面在目标运行后才打开，也从
-    `createdAt` 起算）。
-  - 持续：AI 未把目标标记为完成之前，中间经过多少轮交互都不停表。
-  - 停止：`complete` 或 `blocked` 时在投影的 `updatedAt` 停下。
-  - 重启：目标从阻塞/完成恢复为运行（`active`）时新开一段计时，实时时长从 0 开始，
-    累计总时长继续保留。
+  - 开始：目标被运行（投影的 `createdAt`；页面中途打开也从它起算）。
+  - 持续：AI 未把目标标记为完成之前，中间多少轮交互都不停表。
+  - 停止：`complete` / `blocked` 在投影的 `updatedAt` 停下。
+  - 重启：恢复为 `active` 时新开一段计时，实时时长从 0 开始，累计总时长保留。
 
-## 快速开始
+## 数据来源
+
+- 全部来自客户端已有的投影，不额外开连接：`ctx.sessions.list` 的 `SessionListState`
+  里带有每个会话的 summary 投影，`goal` 与 `inbox` 都不是 `summary: false`，因此
+  不需要打开会话。
+- profile 由 node 半边在 `webserver/index-inject` 时写入
+  `globalThis.__DSH_GOALS_OVERVIEW__ = { profile }`，浏览器半边读取。已验证真实实例中
+  该全局与卡片中的 profile 名一致。
+
+## 验证
 
 ```bash
-pnpm install
-
-# 只预览界面（不依赖 DSH，使用脚本化的 mock 会话）
-pnpm dev            # http://localhost:5273
-
-# 测试与类型检查
-pnpm test
+pnpm test        # 47 个单元测试：队列解析、计时状态机、投影读取、看板、数据源
 pnpm typecheck
-
-# 构建插件两半：lib/client.js + lib/index.js
-pnpm build:plugin
-
-# 冒烟检查构建产物：模块加载器注册 + host 侧 profile 注入
-pnpm verify
+pnpm verify      # 用假模块加载器物化 lib/client.js，并检查 node 半边的 profile 注入
 ```
 
-### 安装到 DSH profile
+集成验证（需要本机 `dsh`）：另起一个实例，用 Playwright 确认悬浮球真实渲染：
 
 ```bash
-pnpm install
-pnpm build:plugin
-dsh plugin --profile web add "file:/绝对路径/dsh-goals-overview"
-# 重启 dsh web 后打开页面，右下角出现悬浮球
+dsh --profile <tmp-profile> --port 6099 --no-open
+node scripts/verify-live.mjs "http://127.0.0.1:6099/?token=..."
 ```
 
-> 只安装了 browser 半边时悬浮球仍可用，但 profile 会显示为 `unknown`：profile 由
-> node 半边通过页面注入提供。
+已在真实 DSH Web 实例中验证：悬浮球挂载成功、无控制台错误、卡片显示
+`profile = goalsverify`（node 半边注入）与 0 个运行中目标（该 profile 下确实没有 goal）。
 
-## 结构与数据来源
+## 结构
 
 | 目录 | 职责 |
 |---|---|
-| `src/core` | 纯逻辑：领域类型、`/GOAL` 队列解析、目标计时状态机、投影读取、看板组装、文案 |
-| `src/ui` | React 界面：胶囊/卡片、目标行、Shadow DOM 宿主、时钟 hook |
-| `src/plugin` | DSH 插件两半：browser 半边订阅 `ctx.sessions`，node 半边注入 profile |
-| `src/dev` | 独立预览页与脚本化 mock 会话（走与线上相同的 core 逻辑） |
-| `tooling` | Vite 适配器，把入口 chunk 包成 DSH 模块加载器认的闭包工厂 |
-| `tests` | Vitest 单元测试（队列、计时、投影、看板、数据源、bundle 包装） |
-
-数据都来自客户端已有的投影，不额外开连接：
-
-- `ctx.sessions.list` 的 `SessionListState` 中含每个会话的 summary 投影；
-  `goal` 与 `inbox` 都不是 `summary: false`，所以不必打开会话即可读取。
-- profile 由 node 半边在 `webserver/index-inject` 时写入
-  `globalThis.__DSH_GOALS_OVERVIEW__ = { profile }`，browser 半边直接读取。
-
-## 工程说明
-
-- `lib/client.js` 是 DSH 浏览器模块加载器要求的闭包工厂格式：
-  `window.__ModuleLoader__.load({ id, factory: require => …, meta: () => ({}) })`，
-  React 由平台的模块表提供，因此保持 external。
-- 界面样式全部注入 Shadow DOM，避免与宿主页面互相污染；颜色优先使用
-  `--dsw-alias-*` 主题变量，并有暗色兜底。
-- `docs/goal-lifecycle.md` 记录了对 DSH goal 生命周期的调研：目标完成后不会在数据层
-  消失，只是 Web 的目标条不再渲染它。
+| `src/core` | 纯逻辑：领域类型、`/GOAL` 队列解析、计时状态机、投影读取、看板组装 |
+| `src/ui` | React 界面：胶囊/卡片、目标行、Shadow DOM 宿主、时钟 hook、文案 |
+| `src/plugin` | 插件两半：浏览器半边订阅 `ctx.sessions`，node 半边注入 profile |
+| `tooling` | Vite 适配器：把入口 chunk 包成 DSH 模块加载器的闭包工厂 |
+| `tests` | Vitest 单元测试 |
 
 ## 已知取舍
 
 - “运行中”只统计 `phase === 'active'`；用户主动 `paused` 的目标不进入卡片。
-- 页面在目标运行中途才打开时，计时起点使用投影的 `createdAt`（DSH 不投影每轮真实
-  开始时间）。
+- 页面在目标运行中途才打开时，计时起点用投影的 `createdAt`（DSH 不投影每轮真实开始时间）。
 - 排队目标的等待时长从本页面首次观察到该条目开始计，刷新页面会重新计时。
 - 只有文本块会被识别 `/GOAL` 前缀；纯图片的队列项不计入。
+- `docs/goal-lifecycle.md` 记录了对 DSH goal 生命周期的调研：目标完成后不会在数据层
+  消失，只是 Web 的目标条不再渲染它。
