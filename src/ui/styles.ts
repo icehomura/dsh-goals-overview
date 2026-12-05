@@ -545,6 +545,126 @@ h1, h2, h3, p { margin: 0; }
   color: var(--dgo-fg-2);
 }
 
+/* Settings modal, rendered inside the card area. */
+.dgo-modalLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background: rgba(0, 0, 0, 0.32);
+  border-radius: inherit;
+}
+
+.dgo-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-height: 100%;
+  padding: 12px;
+  border: 1px solid var(--dgo-line);
+  border-radius: 14px;
+  background: var(--dgo-surface-hi, var(--dgo-surface));
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
+  overflow: auto;
+}
+
+.dgo-modalHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.dgo-modalTitle {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dgo-fieldRow {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.dgo-fieldText {
+  flex: 1;
+  min-width: 0;
+}
+
+.dgo-fieldLabel {
+  color: var(--dgo-fg-3);
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+}
+
+.dgo-fieldValue {
+  margin-top: 2px;
+  color: var(--dgo-fg);
+  font-size: 12.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dgo-search {
+  display: flex;
+  flex: 1.2;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--dgo-line);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--dgo-fg) 5%, transparent);
+  color: var(--dgo-fg-3);
+}
+
+.dgo-search:focus-within {
+  border-color: color-mix(in srgb, var(--dgo-accent) 55%, var(--dgo-line));
+}
+
+.dgo-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--dgo-fg);
+  font: inherit;
+  font-size: 12px;
+}
+
+.dgo-search input::placeholder { color: var(--dgo-fg-3); }
+.dgo-search input::-webkit-search-cancel-button { display: none; }
+
+.dgo-searchClear {
+  flex: none;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--dgo-fg-3);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.dgo-searchClear:hover { color: var(--dgo-fg); }
+
+.dgo-toggle {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--dgo-fg-2);
+  font-size: 12px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.dgo-toggle input { accent-color: var(--dgo-accent); }
+
 @media (max-width: 480px) {
   .dgo-ball[data-open='true'] { max-width: calc(100vw - 24px); }
 }

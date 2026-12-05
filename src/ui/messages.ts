@@ -13,6 +13,8 @@ export interface Messages {
   readonly title: string
   /** Empty value when the host reported no profile. */
   readonly unknownProfile: string
+  /** Label of the serving profile in the settings modal. */
+  readonly profileLabel: string
   /** Section headings. */
   readonly total: string
   readonly running: string
@@ -29,6 +31,13 @@ export interface Messages {
   readonly completedCount: (count: number) => string
   /** Round counter label. */
   readonly rounds: (rounds: string) => string
+  /** Settings modal. */
+  readonly settings: string
+  readonly closeSettings: string
+  readonly searchGoals: string
+  readonly showAllGoals: string
+  readonly noMatches: string
+  readonly clearSearch: string
   /** Row actions. */
   readonly openSession: string
   readonly copy: string
@@ -48,6 +57,7 @@ const zh: Messages = {
   closeLabel: '收起目标概览',
   title: '目标概览',
   unknownProfile: '未知 profile',
+  profileLabel: '配置文件',
   total: '总数',
   running: '运行中',
   blocked: '已阻塞',
@@ -59,6 +69,12 @@ const zh: Messages = {
   blockedCount: count => `${count} 个目标已阻塞`,
   completedCount: count => `${count} 个已完成目标`,
   rounds: rounds => `第 ${rounds} 轮`,
+  settings: '设置',
+  closeSettings: '关闭设置',
+  searchGoals: '搜索目标内容',
+  showAllGoals: '显示所有目标',
+  noMatches: '没有匹配的目标',
+  clearSearch: '清除搜索',
   openSession: '在会话中打开',
   copy: '复制目标原文',
   copied: '已复制',
@@ -74,6 +90,7 @@ const en: Messages = {
   closeLabel: 'Collapse goals overview',
   title: 'Goals overview',
   unknownProfile: 'unknown profile',
+  profileLabel: 'Profile',
   total: 'Total',
   running: 'Running',
   blocked: 'Blocked',
@@ -85,6 +102,12 @@ const en: Messages = {
   blockedCount: count => `${count} ${count === 1 ? 'goal' : 'goals'} blocked`,
   completedCount: count => `${count} completed ${count === 1 ? 'goal' : 'goals'}`,
   rounds: rounds => `round ${rounds}`,
+  settings: 'Settings',
+  closeSettings: 'Close settings',
+  searchGoals: 'Search goal content',
+  showAllGoals: 'Show all goals',
+  noMatches: 'No matching goal',
+  clearSearch: 'Clear search',
   openSession: 'Open in session',
   copy: 'Copy objective',
   copied: 'Copied',
