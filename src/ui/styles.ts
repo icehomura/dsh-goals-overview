@@ -70,6 +70,8 @@ h1, h2, h3, p { margin: 0; }
 .dgo-pill {
   position: absolute;
   inset: 0;
+  user-select: none;
+  -webkit-user-select: none;
   display: flex;
   align-items: center;
   gap: 9px;
@@ -177,6 +179,9 @@ h1, h2, h3, p { margin: 0; }
   flex: none;
   cursor: grab;
   touch-action: none;
+  /* Profile chrome is UI, not text: no accidental selection or copy. */
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .dgo-head:active { cursor: grabbing; }
@@ -268,6 +273,13 @@ h1, h2, h3, p { margin: 0; }
   gap: 5px;
   padding: 0 14px 10px;
   flex: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.dgo-stat {
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .dgo-stat {
@@ -597,8 +609,9 @@ h1, h2, h3, p { margin: 0; }
 }
 
 .dgo-searchInline {
-  flex: 1;
+  flex: 0 1 126px;
   gap: 5px;
+  margin: 0 7px;
   padding: 4px 7px;
 }
 
@@ -617,6 +630,8 @@ h1, h2, h3, p { margin: 0; }
   color: var(--dgo-fg);
   font: inherit;
   font-size: 12px;
+  user-select: text;
+  -webkit-user-select: text;
 }
 
 .dgo-search input::placeholder { color: var(--dgo-fg-3); }
