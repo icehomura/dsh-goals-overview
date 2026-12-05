@@ -173,7 +173,8 @@ h1, h2, h3, p { margin: 0; }
 
 .dgo-head {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr) minmax(0, 1fr);
+  /* 1 : 2 : 1 — the search always keeps half of the header content, at any card width. */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
   align-items: center;
   gap: 8px;
   padding: 12px 14px 8px;
@@ -627,7 +628,9 @@ h1, h2, h3, p { margin: 0; }
 }
 
 .dgo-searchInline {
+  /* No intrinsic width: the grid track owns the size, so it scales with the card. */
   width: 100%;
+  min-width: 0;
   gap: 5px;
   margin: 0;
   padding: 4px 7px;
