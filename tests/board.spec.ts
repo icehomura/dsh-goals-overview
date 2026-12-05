@@ -56,6 +56,7 @@ describe('buildBoard', () => {
     expect(board.runningCount).toBe(2)
     expect(board.blockedCount).toBe(1)
     expect(board.completedCount).toBe(1)
+    expect(board.totalCount).toBe(4)
     expect(board.completed[0]?.goalId).toBe('done-1')
     expect(board.profile).toEqual({ name: 'web', kind: 'web' })
   })
@@ -93,6 +94,7 @@ describe('buildBoard', () => {
     expect(emptyBoard(profileOf('headless'))).toMatchObject({
       runningCount: 0,
       completedCount: 0,
+      totalCount: 0,
       profile: { name: 'headless', kind: 'headless' },
     })
   })

@@ -14,6 +14,7 @@ export interface Messages {
   /** Empty value when the host reported no profile. */
   readonly unknownProfile: string
   /** Section headings. */
+  readonly total: string
   readonly running: string
   readonly blocked: string
   readonly completed: string
@@ -46,6 +47,7 @@ const zh: Messages = {
   closeLabel: '收起目标概览',
   title: '目标概览',
   unknownProfile: '未知 profile',
+  total: '总数',
   running: '运行中',
   blocked: '已阻塞',
   completed: '已完成',
@@ -70,6 +72,7 @@ const en: Messages = {
   closeLabel: 'Collapse goals overview',
   title: 'Goals overview',
   unknownProfile: 'unknown profile',
+  total: 'Total',
   running: 'Running',
   blocked: 'Blocked',
   completed: 'Completed',

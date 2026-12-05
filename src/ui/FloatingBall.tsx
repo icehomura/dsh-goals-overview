@@ -358,6 +358,10 @@ export function FloatingBall({
 
           <div className="dgo-stats">
             <div className="dgo-stat">
+              <div className="dgo-statValue" data-tone="total">{board.totalCount}</div>
+              <div className="dgo-statLabel">{messages.total}</div>
+            </div>
+            <div className="dgo-stat">
               <div className="dgo-statValue" data-tone="running">{board.runningCount}</div>
               <div className="dgo-statLabel">{messages.running}</div>
             </div>

@@ -48,6 +48,8 @@ export interface BoardState {
   readonly blockedCount: number
   /** Number of persisted completed goals. */
   readonly completedCount: number
+  /** Running + blocked + completed goals. */
+  readonly totalCount: number
 }
 
 /** Empty board for one profile. */
@@ -60,6 +62,7 @@ export function emptyBoard(profile: ProfileInfo = profileOf(null)): BoardState {
     runningCount: 0,
     blockedCount: 0,
     completedCount: 0,
+    totalCount: 0,
   }
 }
 
@@ -120,5 +123,6 @@ export function buildBoard(input: BuildBoardInput): BoardState {
     runningCount: running.length,
     blockedCount: blocked.length,
     completedCount: completed.length,
+    totalCount: running.length + blocked.length + completed.length,
   }
 }

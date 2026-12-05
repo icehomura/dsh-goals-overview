@@ -275,14 +275,14 @@ h1, h2, h3, p { margin: 0; }
 
 .dgo-stats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
   padding: 0 14px 10px;
   flex: none;
 }
 
 .dgo-stat {
-  padding: 7px 10px;
+  padding: 7px 9px;
   border: 1px solid var(--dgo-line);
   border-radius: 11px;
   background: color-mix(in srgb, var(--dgo-fg) 5%, transparent);
@@ -295,6 +295,7 @@ h1, h2, h3, p { margin: 0; }
   line-height: 1.2;
 }
 
+.dgo-statValue[data-tone='total'] { color: var(--dgo-fg); }
 .dgo-statValue[data-tone='running'] { color: var(--dgo-ok); }
 .dgo-statValue[data-tone='queued'] { color: var(--dgo-accent); }
 .dgo-statValue[data-tone='blocked'] { color: var(--dgo-danger); }
