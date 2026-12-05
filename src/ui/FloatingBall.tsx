@@ -424,12 +424,12 @@ export function FloatingBall({
               <div className="dgo-statLabel">{messages.running}</div>
             </div>
             <div className="dgo-stat">
-              <div className="dgo-statValue" data-tone="completed">{board.completedCount}</div>
-              <div className="dgo-statLabel">{messages.completed}</div>
-            </div>
-            <div className="dgo-stat">
               <div className="dgo-statValue" data-tone="blocked">{board.blockedCount}</div>
               <div className="dgo-statLabel">{messages.blocked}</div>
+            </div>
+            <div className="dgo-stat">
+              <div className="dgo-statValue" data-tone="completed">{board.completedCount}</div>
+              <div className="dgo-statLabel">{messages.completed}</div>
             </div>
             <div className="dgo-stat">
               <div className="dgo-statValue" data-tone="archived">{board.archivedCount}</div>
@@ -445,6 +445,13 @@ export function FloatingBall({
             {runningRows.length > 0 && (
               <Section title={messages.running} count={runningRows.length}>
                 {runningRows.map(item => (
+                  <GoalRow key={item.key} item={item} now={now} messages={messages} onOpenSession={onOpenSession} />
+                ))}
+              </Section>
+            )}
+            {blockedRows.length > 0 && (
+              <Section title={messages.blocked} count={blockedRows.length}>
+                {blockedRows.map(item => (
                   <GoalRow key={item.key} item={item} now={now} messages={messages} onOpenSession={onOpenSession} />
                 ))}
               </Section>
@@ -481,13 +488,6 @@ export function FloatingBall({
             )}
             {showArchived && archivedRows.length === 0 && needle === '' && (
               <div className="dgo-empty">{messages.archivedEmpty}</div>
-            )}
-            {blockedRows.length > 0 && (
-              <Section title={messages.blocked} count={blockedRows.length}>
-                {blockedRows.map(item => (
-                  <GoalRow key={item.key} item={item} now={now} messages={messages} onOpenSession={onOpenSession} />
-                ))}
-              </Section>
             )}
           </div>
 
