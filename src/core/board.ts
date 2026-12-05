@@ -48,7 +48,9 @@ export interface BoardState {
   readonly blockedCount: number
   /** Number of persisted completed goals. */
   readonly completedCount: number
-  /** Running + blocked + completed goals. */
+  /** Goals hidden because their session is archived. */
+  readonly archivedCount: number
+  /** Running + blocked + completed + archived goals. */
   readonly totalCount: number
 }
 
@@ -62,6 +64,7 @@ export function emptyBoard(profile: ProfileInfo = profileOf(null)): BoardState {
     runningCount: 0,
     blockedCount: 0,
     completedCount: 0,
+    archivedCount: 0,
     totalCount: 0,
   }
 }
@@ -78,6 +81,8 @@ export interface BuildBoardInput {
   readonly at: number
   /** Persisted goal records, newest first. */
   readonly archive?: readonly ArchivedGoal[]
+  /** Goals hidden because their session is archived. */
+  readonly archivedCount?: number
 }
 
 /** Project one live goal into a board row. */
@@ -102,7 +107,7 @@ function goalItemOf(goal: GoalRecord, tracker: GoalRunTracker, at: number): Goal
  * @returns counts and rows for the floating ball.
  */
 export function buildBoard(input: BuildBoardInput): BoardState {
-  const { profile, goals, tracker, at, archive = [] } = input
+  const { profile, goals, tracker, at, archive = [], archivedCount = 0 } = input
   const running: GoalItem[] = []
   const blocked: GoalItem[] = []
   const liveGoalKeys = new Set<string>()
@@ -123,6 +128,7 @@ export function buildBoard(input: BuildBoardInput): BoardState {
     runningCount: running.length,
     blockedCount: blocked.length,
     completedCount: completed.length,
-    totalCount: running.length + blocked.length + completed.length,
+    archivedCount,
+    totalCount: running.length + blocked.length + completed.length + archivedCount,
   }
 }

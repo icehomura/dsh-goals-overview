@@ -237,17 +237,6 @@ h1, h2, h3, p { margin: 0; }
   text-overflow: ellipsis;
 }
 
-.dgo-kind {
-  flex: none;
-  padding: 1px 6px;
-  border: 1px solid var(--dgo-line);
-  border-radius: 999px;
-  color: var(--dgo-fg-2);
-  font-size: 9.5px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
 .dgo-meta {
   margin-top: 2px;
   color: var(--dgo-fg-2);
@@ -275,21 +264,21 @@ h1, h2, h3, p { margin: 0; }
 
 .dgo-stats {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
   padding: 0 14px 10px;
   flex: none;
 }
 
 .dgo-stat {
-  padding: 7px 9px;
+  padding: 7px 7px;
   border: 1px solid var(--dgo-line);
   border-radius: 11px;
   background: color-mix(in srgb, var(--dgo-fg) 5%, transparent);
 }
 
 .dgo-statValue {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
@@ -300,12 +289,14 @@ h1, h2, h3, p { margin: 0; }
 .dgo-statValue[data-tone='queued'] { color: var(--dgo-accent); }
 .dgo-statValue[data-tone='blocked'] { color: var(--dgo-danger); }
 .dgo-statValue[data-tone='completed'] { color: var(--dgo-fg-2); }
+.dgo-statValue[data-tone='archived'] { color: var(--dgo-fg-3); }
 
 .dgo-statLabel {
   margin-top: 1px;
   color: var(--dgo-fg-3);
-  font-size: 10px;
-  letter-spacing: 0.04em;
+  font-size: 9.5px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
 }
 
 .dgo-list {

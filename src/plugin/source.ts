@@ -128,6 +128,7 @@ export function createOverviewSource(
   let board: BoardState = emptyBoard()
   let loaded = false
   let disposed = false
+  let archivedCount = 0
   // Archived Sessions hide their goals; the tracker still needs one completion
   // instant per hidden goal so reopening the Session restarts the clock there.
   const hiddenSince = new Map<string, number>()
@@ -156,7 +157,7 @@ export function createOverviewSource(
   }
 
   const rebuild = (at: number): void => {
-    board = buildBoard({ profile: readInjectedProfile(), goals, tracker, at, archive })
+    board = buildBoard({ profile: readInjectedProfile(), goals, tracker, at, archive, archivedCount })
     notify()
   }
 
@@ -197,7 +198,9 @@ export function createOverviewSource(
     // tracker still sees a settled copy so the clock stops while hidden and
     // restarts when the Session is reopened.
     const observed = readGoals(bridge.list.getSnapshot(), projects)
+    const hidden = observed.filter(goal => archived.has(goal.sessionId))
     goals = observed.filter(goal => !archived.has(goal.sessionId))
+    archivedCount = hidden.length
     tracker.observe(observed.map(goal => hiddenGoalForTracker(goal, archived, at)), at)
     tracker.prune(TRACKER_RETENTION_MS, at)
     const known = new Map(archive.map(entry => [entry.key, entry]))

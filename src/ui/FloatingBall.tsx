@@ -328,7 +328,6 @@ export function FloatingBall({
             <div className="dgo-headText">
               <div className="dgo-profileRow">
                 <span className="dgo-profile" title={profileLabel}>{profileLabel}</span>
-                <span className="dgo-kind" title={messages.title}>{board.profile.kind}</span>
               </div>
               <div className="dgo-meta">
                 {empty
@@ -372,6 +371,10 @@ export function FloatingBall({
             <div className="dgo-stat">
               <div className="dgo-statValue" data-tone="blocked">{board.blockedCount}</div>
               <div className="dgo-statLabel">{messages.blocked}</div>
+            </div>
+            <div className="dgo-stat">
+              <div className="dgo-statValue" data-tone="archived">{board.archivedCount}</div>
+              <div className="dgo-statLabel">{messages.archived}</div>
             </div>
           </div>
 

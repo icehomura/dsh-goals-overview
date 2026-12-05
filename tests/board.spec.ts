@@ -56,9 +56,20 @@ describe('buildBoard', () => {
     expect(board.runningCount).toBe(2)
     expect(board.blockedCount).toBe(1)
     expect(board.completedCount).toBe(1)
+    expect(board.archivedCount).toBe(0)
     expect(board.totalCount).toBe(4)
     expect(board.completed[0]?.goalId).toBe('done-1')
     expect(board.profile).toEqual({ name: 'web', kind: 'web' })
+  })
+
+  it('counts archived goals in a separate bucket', () => {
+    const tracker = new GoalRunTracker()
+    const goals = [goal({ id: 'g1' })]
+    tracker.observe(goals, T0)
+    const board = buildBoard({ profile, goals, tracker, at: T0, archivedCount: 2 })
+    expect(board.runningCount).toBe(1)
+    expect(board.archivedCount).toBe(2)
+    expect(board.totalCount).toBe(3)
   })
 
   it('orders running goals by their run start', () => {

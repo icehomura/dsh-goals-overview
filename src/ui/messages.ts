@@ -18,6 +18,7 @@ export interface Messages {
   readonly running: string
   readonly blocked: string
   readonly completed: string
+  readonly archived: string
   /** Shown when nothing is running, blocked, or completed. */
   readonly idle: string
   /** Shown when no completed record exists yet. */
@@ -51,6 +52,7 @@ const zh: Messages = {
   running: '运行中',
   blocked: '已阻塞',
   completed: '已完成',
+  archived: '已存档',
   idle: '没有运行中的目标',
   completedEmpty: '还没有已完成的目标',
   runningCount: count => `${count} 个目标运行中`,
@@ -76,6 +78,7 @@ const en: Messages = {
   running: 'Running',
   blocked: 'Blocked',
   completed: 'Completed',
+  archived: 'Archived',
   idle: 'No goal is running',
   completedEmpty: 'No completed goal yet',
   runningCount: count => `${count} ${count === 1 ? 'goal' : 'goals'} running`,
