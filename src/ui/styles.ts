@@ -172,7 +172,8 @@ h1, h2, h3, p { margin: 0; }
 }
 
 .dgo-head {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr) minmax(0, 1fr);
   align-items: center;
   gap: 8px;
   padding: 12px 14px 8px;
@@ -225,7 +226,24 @@ h1, h2, h3, p { margin: 0; }
   border-radius: 2px;
 }
 
-.dgo-headText { flex: 0 1 auto; min-width: 0; max-width: 96px; }
+.dgo-headLeft {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dgo-headText {
+  flex: 1;
+  min-width: 0;
+}
+
+.dgo-headActions {
+  display: flex;
+  align-items: center;
+  justify-self: end;
+  gap: 4px;
+}
 
 .dgo-profileRow {
   display: flex;
@@ -609,9 +627,9 @@ h1, h2, h3, p { margin: 0; }
 }
 
 .dgo-searchInline {
-  flex: 0 1 126px;
+  width: 100%;
   gap: 5px;
-  margin: 0 7px;
+  margin: 0;
   padding: 4px 7px;
 }
 

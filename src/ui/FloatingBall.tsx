@@ -182,7 +182,7 @@ export function FloatingBall({
     options: { readonly skipControls: boolean },
   ): void => {
     if (event.button !== 0) return
-    if (options.skipControls && (event.target as Element | null)?.closest?.('button, a') != null) return
+    if (options.skipControls && (event.target as Element | null)?.closest?.('button, a, input, label, select, textarea') != null) return
     event.currentTarget.setPointerCapture(event.pointerId)
     drag.current = {
       pointerId: event.pointerId,
@@ -348,10 +348,12 @@ export function FloatingBall({
             onPointerUp={onPointerUp}
             onPointerCancel={onPointerUp}
           >
-            <StatusGlyph state={status} />
-            <div className="dgo-headText">
-              <div className="dgo-profileRow">
-                <span className="dgo-profile" title={profileLabel}>{profileLabel}</span>
+            <div className="dgo-headLeft">
+              <StatusGlyph state={status} />
+              <div className="dgo-headText">
+                <div className="dgo-profileRow">
+                  <span className="dgo-profile" title={profileLabel}>{profileLabel}</span>
+                </div>
               </div>
             </div>
             <label className="dgo-search dgo-searchInline">
@@ -377,6 +379,7 @@ export function FloatingBall({
                 </button>
               )}
             </label>
+            <div className="dgo-headActions">
             <button
               type="button"
               className="dgo-collapse"
@@ -412,6 +415,7 @@ export function FloatingBall({
                 />
               </svg>
             </button>
+            </div>
           </header>
 
           <div className="dgo-stats">
