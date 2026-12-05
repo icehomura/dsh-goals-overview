@@ -13,6 +13,8 @@ and delete.
 
 ![Expanded card](docs/screenshot-card.png)
 
+![Settings modal](docs/screenshot-settings.png)
+
 > **快速安装（AI 可直接照做）**：
 > `git clone https://github.com/icehomura/dsh-goals-overview.git && cd dsh-goals-overview && pnpm install && pnpm release && node scripts/install.mjs web`，
 > 然后重启 `dsh web --profile web`。详见[安装到 DSH](#安装到-dsh)。
@@ -146,6 +148,8 @@ dsh plugin --profile web remove dsh-goals-overview
   浅色、深色、跟随系统都由 DSH 的外观设置决定；已在真实实例中验证两种模式。
 - **点击跳转会话**：点击目标原文即打开对应会话。DSH 里目标与会话严格一对一，所以直接
   用目标所属的 sessionId 导航（node 侧不参与）。
+- **设置与搜索**：卡片右上角齿轮打开卡内设置模态框：显示「配置文件」，右侧带搜索图标的
+  输入框按目标原文实时过滤列表；「显示所有目标」关闭后只保留运行中/已阻塞。
 - **运行中**：目标投影 `phase === 'active'` 即计入；多轮续跑期间计时不断。
 - **所属项目**：每行标注目标所在项目——优先用 Workspace 标题，找不到时用会话目录名
   （不再显示 session 标题）。
