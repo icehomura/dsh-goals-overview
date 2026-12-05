@@ -42,6 +42,8 @@ export interface BoardState {
   readonly blocked: readonly GoalItem[]
   /** Persisted completed goals, newest completion first. */
   readonly completed: readonly ArchivedGoal[]
+  /** Goals hidden because their session is archived, newest mutation first. */
+  readonly archived: readonly GoalItem[]
   /** Number of progressing goals. */
   readonly runningCount: number
   /** Number of blocked goals. */
@@ -61,6 +63,7 @@ export function emptyBoard(profile: ProfileInfo = profileOf(null)): BoardState {
     running: [],
     blocked: [],
     completed: [],
+    archived: [],
     runningCount: 0,
     blockedCount: 0,
     completedCount: 0,
@@ -82,7 +85,7 @@ export interface BuildBoardInput {
   /** Persisted goal records, newest first. */
   readonly archive?: readonly ArchivedGoal[]
   /** Goals hidden because their session is archived. */
-  readonly archivedCount?: number
+  readonly archivedGoals?: readonly GoalRecord[]
 }
 
 /** Project one live goal into a board row. */
@@ -107,7 +110,7 @@ function goalItemOf(goal: GoalRecord, tracker: GoalRunTracker, at: number): Goal
  * @returns counts and rows for the floating ball.
  */
 export function buildBoard(input: BuildBoardInput): BoardState {
-  const { profile, goals, tracker, at, archive = [], archivedCount = 0 } = input
+  const { profile, goals, tracker, at, archive = [], archivedGoals = [] } = input
   const running: GoalItem[] = []
   const blocked: GoalItem[] = []
   const liveGoalKeys = new Set<string>()
@@ -120,15 +123,21 @@ export function buildBoard(input: BuildBoardInput): BoardState {
   running.sort((left, right) => (left.timer.startedAt ?? 0) - (right.timer.startedAt ?? 0))
   blocked.sort((left, right) => left.objective.localeCompare(right.objective))
   const completed = completedArchived(archive).filter(entry => !liveGoalKeys.has(entry.key))
+  const archived = [...archivedGoals]
+    // A goal that already finished is listed under completed, not again here.
+    .filter(goal => goal.phase !== 'complete')
+    .sort((left, right) => right.updatedAt - left.updatedAt)
+    .map(goal => goalItemOf({ ...goal, phase: 'complete' }, tracker, at))
   return {
     profile,
     running,
     blocked,
     completed,
+    archived,
     runningCount: running.length,
     blockedCount: blocked.length,
     completedCount: completed.length,
-    archivedCount,
-    totalCount: running.length + blocked.length + completed.length + archivedCount,
+    archivedCount: archived.length,
+    totalCount: running.length + blocked.length + completed.length + archived.length,
   }
 }

@@ -66,9 +66,11 @@ describe('buildBoard', () => {
     const tracker = new GoalRunTracker()
     const goals = [goal({ id: 'g1' })]
     tracker.observe(goals, T0)
-    const board = buildBoard({ profile, goals, tracker, at: T0, archivedCount: 2 })
+    const archived = [goal({ id: 'a1' }), goal({ id: 'a2' })]
+    const board = buildBoard({ profile, goals, tracker, at: T0, archivedGoals: archived })
     expect(board.runningCount).toBe(1)
     expect(board.archivedCount).toBe(2)
+    expect(board.archived.map(item => item.id)).toEqual(['a1', 'a2'])
     expect(board.totalCount).toBe(3)
   })
 

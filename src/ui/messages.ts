@@ -13,8 +13,6 @@ export interface Messages {
   readonly title: string
   /** Empty value when the host reported no profile. */
   readonly unknownProfile: string
-  /** Label of the serving profile in the settings modal. */
-  readonly profileLabel: string
   /** Section headings. */
   readonly total: string
   readonly running: string
@@ -35,7 +33,9 @@ export interface Messages {
   readonly settings: string
   readonly closeSettings: string
   readonly searchGoals: string
-  readonly showAllGoals: string
+  readonly showCompletedGoals: string
+  readonly showArchivedGoals: string
+  readonly archivedEmpty: string
   readonly noMatches: string
   readonly clearSearch: string
   /** Row actions. */
@@ -57,7 +57,6 @@ const zh: Messages = {
   closeLabel: '收起目标概览',
   title: '目标概览',
   unknownProfile: '未知 profile',
-  profileLabel: '配置文件',
   total: '总数',
   running: '运行中',
   blocked: '已阻塞',
@@ -72,7 +71,9 @@ const zh: Messages = {
   settings: '设置',
   closeSettings: '关闭设置',
   searchGoals: '搜索目标内容',
-  showAllGoals: '显示所有目标',
+  showCompletedGoals: '显示已完成目标',
+  showArchivedGoals: '显示已存档目标',
+  archivedEmpty: '没有已存档的目标',
   noMatches: '没有匹配的目标',
   clearSearch: '清除搜索',
   openSession: '在会话中打开',
@@ -90,7 +91,6 @@ const en: Messages = {
   closeLabel: 'Collapse goals overview',
   title: 'Goals overview',
   unknownProfile: 'unknown profile',
-  profileLabel: 'Profile',
   total: 'Total',
   running: 'Running',
   blocked: 'Blocked',
@@ -105,7 +105,9 @@ const en: Messages = {
   settings: 'Settings',
   closeSettings: 'Close settings',
   searchGoals: 'Search goal content',
-  showAllGoals: 'Show all goals',
+  showCompletedGoals: 'Show completed goals',
+  showArchivedGoals: 'Show archived goals',
+  archivedEmpty: 'No archived goal',
   noMatches: 'No matching goal',
   clearSearch: 'Clear search',
   openSession: 'Open in session',

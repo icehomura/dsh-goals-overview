@@ -108,7 +108,8 @@ export function FloatingBall({
   const [resizing, setResizing] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [query, setQuery] = useState('')
-  const [showAll, setShowAll] = useState(true)
+  const [showCompleted, setShowCompleted] = useState(true)
+  const [showArchived, setShowArchived] = useState(false)
   const drag = useRef<{ pointerId: number; startX: number; startY: number; start: OverlayInset; moved: boolean } | null>(null)
   const resize = useRef<{
     pointerId: number
@@ -294,7 +295,11 @@ export function FloatingBall({
   const runningRows = board.running.filter(item => matches(item.objective))
   const blockedRows = board.blocked.filter(item => matches(item.objective))
   const completedRows = board.completed.filter(item => matches(item.objective))
-  const noMatch = needle !== '' && runningRows.length + blockedRows.length + completedRows.length === 0
+  const archivedRows = board.archived.filter(item => matches(item.objective))
+  const visibleMatches = runningRows.length + blockedRows.length
+    + (showCompleted ? completedRows.length : 0)
+    + (showArchived ? archivedRows.length : 0)
+  const noMatch = needle !== '' && visibleMatches === 0
 
   return (
     <div className="dgo-root" style={{ right: inset.right, bottom: inset.bottom }}>
@@ -349,6 +354,29 @@ export function FloatingBall({
                 <span className="dgo-profile" title={profileLabel}>{profileLabel}</span>
               </div>
             </div>
+            <label className="dgo-search dgo-searchInline">
+              <svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true">
+                <circle cx="6" cy="6" r="4.2" fill="none" stroke="currentColor" strokeWidth="1.3" />
+                <path d="M9.2 9.2l2.6 2.6" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+              </svg>
+              <input
+                type="search"
+                value={query}
+                placeholder={messages.searchGoals}
+                aria-label={messages.searchGoals}
+                onChange={event => { setQuery(event.target.value) }}
+              />
+              {query !== '' && (
+                <button
+                  type="button"
+                  className="dgo-searchClear"
+                  aria-label={messages.clearSearch}
+                  onClick={() => { setQuery('') }}
+                >
+                  ×
+                </button>
+              )}
+            </label>
             <button
               type="button"
               className="dgo-collapse"
@@ -410,7 +438,9 @@ export function FloatingBall({
           </div>
 
           <div className="dgo-list">
-            {empty && <div className="dgo-empty">{messages.idle}</div>}
+            {empty && !(showArchived && board.archivedCount > 0) && (
+              <div className="dgo-empty">{messages.idle}</div>
+            )}
             {noMatch && <div className="dgo-empty">{messages.noMatches}</div>}
             {runningRows.length > 0 && (
               <Section title={messages.running} count={runningRows.length}>
@@ -419,7 +449,7 @@ export function FloatingBall({
                 ))}
               </Section>
             )}
-            {showAll && completedRows.length > 0
+            {showCompleted && completedRows.length > 0
               ? (
                 <Section
                   title={messages.completed}
@@ -441,7 +471,17 @@ export function FloatingBall({
                   ))}
                 </Section>
               )
-              : showAll && !empty && !noMatch && <div className="dgo-empty">{messages.completedEmpty}</div>}
+              : showCompleted && !empty && !noMatch && <div className="dgo-empty">{messages.completedEmpty}</div>}
+            {showArchived && archivedRows.length > 0 && (
+              <Section title={messages.archived} count={archivedRows.length}>
+                {archivedRows.map(item => (
+                  <GoalRow key={item.key} item={item} now={now} messages={messages} onOpenSession={onOpenSession} />
+                ))}
+              </Section>
+            )}
+            {showArchived && archivedRows.length === 0 && needle === '' && (
+              <div className="dgo-empty">{messages.archivedEmpty}</div>
+            )}
             {blockedRows.length > 0 && (
               <Section title={messages.blocked} count={blockedRows.length}>
                 {blockedRows.map(item => (
@@ -477,43 +517,30 @@ export function FloatingBall({
                     </svg>
                   </button>
                 </header>
-                <div className="dgo-fieldRow">
-                  <div className="dgo-fieldText">
-                    <div className="dgo-fieldLabel">{messages.profileLabel}</div>
-                    <div className="dgo-fieldValue" title={profileLabel}>{profileLabel}</div>
-                  </div>
-                  <label className="dgo-search">
-                    <svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true">
-                      <circle cx="6" cy="6" r="4.2" fill="none" stroke="currentColor" strokeWidth="1.3" />
-                      <path d="M9.2 9.2l2.6 2.6" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-                    </svg>
-                    <input
-                      type="search"
-                      value={query}
-                      placeholder={messages.searchGoals}
-                      aria-label={messages.searchGoals}
-                      onChange={event => { setQuery(event.target.value) }}
-                    />
-                    {query !== '' && (
-                      <button
-                        type="button"
-                        className="dgo-searchClear"
-                        aria-label={messages.clearSearch}
-                        onClick={() => { setQuery('') }}
-                      >
-                        ×
-                      </button>
-                    )}
-                  </label>
-                </div>
-                <label className="dgo-toggle">
-                  <input
-                    type="checkbox"
-                    checked={showAll}
-                    onChange={event => { setShowAll(event.target.checked) }}
-                  />
-                  <span>{messages.showAllGoals}</span>
-                </label>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={showCompleted}
+                  className="dgo-switch"
+                  onClick={() => { setShowCompleted(value => !value) }}
+                >
+                  <span className="dgo-switchTrack" data-on={showCompleted} aria-hidden="true">
+                    <span className="dgo-switchThumb" />
+                  </span>
+                  <span>{messages.showCompletedGoals}</span>
+                </button>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={showArchived}
+                  className="dgo-switch"
+                  onClick={() => { setShowArchived(value => !value) }}
+                >
+                  <span className="dgo-switchTrack" data-on={showArchived} aria-hidden="true">
+                    <span className="dgo-switchThumb" />
+                  </span>
+                  <span>{messages.showArchivedGoals}</span>
+                </button>
               </section>
             </div>
           )}

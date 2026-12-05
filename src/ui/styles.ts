@@ -172,7 +172,7 @@ h1, h2, h3, p { margin: 0; }
 .dgo-head {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   padding: 12px 14px 8px;
   flex: none;
   cursor: grab;
@@ -220,7 +220,7 @@ h1, h2, h3, p { margin: 0; }
   border-radius: 2px;
 }
 
-.dgo-headText { flex: 1; min-width: 0; }
+.dgo-headText { flex: 0 1 auto; min-width: 0; max-width: 96px; }
 
 .dgo-profileRow {
   display: flex;
@@ -583,32 +583,6 @@ h1, h2, h3, p { margin: 0; }
   font-weight: 600;
 }
 
-.dgo-fieldRow {
-  display: flex;
-  align-items: flex-end;
-  gap: 10px;
-}
-
-.dgo-fieldText {
-  flex: 1;
-  min-width: 0;
-}
-
-.dgo-fieldLabel {
-  color: var(--dgo-fg-3);
-  font-size: 9.5px;
-  letter-spacing: 0.04em;
-}
-
-.dgo-fieldValue {
-  margin-top: 2px;
-  color: var(--dgo-fg);
-  font-size: 12.5px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .dgo-search {
   display: flex;
   flex: 1.2;
@@ -621,6 +595,14 @@ h1, h2, h3, p { margin: 0; }
   background: color-mix(in srgb, var(--dgo-fg) 5%, transparent);
   color: var(--dgo-fg-3);
 }
+
+.dgo-searchInline {
+  flex: 1;
+  gap: 5px;
+  padding: 4px 7px;
+}
+
+.dgo-searchInline input { font-size: 11.5px; }
 
 .dgo-search:focus-within {
   border-color: color-mix(in srgb, var(--dgo-accent) 55%, var(--dgo-line));
@@ -653,17 +635,51 @@ h1, h2, h3, p { margin: 0; }
 
 .dgo-searchClear:hover { color: var(--dgo-fg); }
 
-.dgo-toggle {
+.dgo-switch {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 9px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
   color: var(--dgo-fg-2);
+  font: inherit;
   font-size: 12px;
+  text-align: left;
   cursor: pointer;
-  user-select: none;
 }
 
-.dgo-toggle input { accent-color: var(--dgo-accent); }
+.dgo-switch:focus-visible {
+  outline: 2px solid var(--dgo-accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.dgo-switchTrack {
+  position: relative;
+  flex: none;
+  width: 30px;
+  height: 18px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--dgo-fg) 18%, transparent);
+  transition: background 0.16s ease;
+}
+
+.dgo-switchTrack[data-on='true'] { background: var(--dgo-accent); }
+
+.dgo-switchThumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: transform 0.16s ease;
+}
+
+.dgo-switchTrack[data-on='true'] .dgo-switchThumb { transform: translateX(12px); }
 
 @media (max-width: 480px) {
   .dgo-ball[data-open='true'] { max-width: calc(100vw - 24px); }

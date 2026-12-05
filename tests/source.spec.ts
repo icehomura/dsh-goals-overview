@@ -251,6 +251,8 @@ describe('createOverviewSource', () => {
     expect(board.completedCount).toBe(0)
     expect(board.blockedCount).toBe(0)
     expect(board.archivedCount).toBe(1)
+    expect(board.archived).toHaveLength(1)
+    expect(board.archived[0]?.objective).toBe('Ship it')
     expect(board.totalCount).toBe(1)
     await settle()
     // The plugin neither completes nor re-persists a goal it hides.
